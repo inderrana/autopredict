@@ -1,0 +1,96 @@
+{% extends "ml_pipeline/base_app.html" %}
+{% load static %}
+
+{% block title %}New Project – Le prédicteur{% endblock %}
+{% block extra_css %}
+    <style>
+        :root {
+            --primary: #6366f1; --primary-dark: #4f46e5;
+            --bg-primary: #000000; --bg-secondary: #0d0d0d;
+            --surface: #111111; --border: #222222;
+            --text-primary: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; }
+
+        .top-navbar { background: rgba(17,17,17,0.97); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .navbar-container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 58px; }
+        .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text-primary); }
+        .brand-icon { width: 30px; height: 30px; background: var(--gradient-1); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white; }
+        .brand-text { font-weight: 700; font-size: 0.95rem; }
+        .nav-links { display: flex; gap: 0.1rem; }
+        .nav-link { padding: 0.4rem 0.85rem; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 0.875rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 5px; }
+        .nav-link:hover, .nav-link.active { background: rgba(99,102,241,0.15); color: var(--primary); }
+        .user-avatar { width: 28px; height: 28px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white; }
+        .user-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-logout { padding: 0.35rem 0.7rem; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 0.825rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); }
+        .btn-logout:hover { color: #ef4444; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+
+        .main { max-width: 600px; margin: 0 auto; padding: 3rem 2rem; flex: 1; width: 100%; }
+        .page-header { margin-bottom: 2rem; }
+        .page-title { font-size: 1.75rem; font-weight: 700; }
+        .page-title span { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .breadcrumb-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; font-size: 0.85rem; color: var(--text-muted); }
+        .breadcrumb-nav a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+        .breadcrumb-nav a:hover { color: var(--primary); }
+
+        .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label { display: block; font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem; }
+        .form-control { width: 100%; background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; color: var(--text-primary); font-size: 0.9rem; font-family: 'Inter', sans-serif; transition: all 0.2s; }
+        .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+        .form-control::placeholder { color: var(--text-muted); }
+        textarea.form-control { resize: vertical; min-height: 100px; }
+        .form-actions { display: flex; gap: 1rem; margin-top: 2rem; }
+        .btn-primary-grad { background: var(--gradient-1); border: none; color: white; padding: 0.75rem 2rem; border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .btn-primary-grad:hover { opacity: 0.9; transform: translateY(-1px); color: white; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 0.75rem 1.5rem; border-radius: 10px; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+
+        .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 10px; padding: 0.75rem 1rem; color: #fca5a5; font-size: 0.875rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px; }
+
+        footer { background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 1.5rem 2rem; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+    </style>
+{% endblock %}
+{% block content %}
+
+    <main class="main">
+        <div class="breadcrumb-nav">
+            <a href="{% url 'project_list' %}">Projects</a>
+            <i class="bi bi-chevron-right" style="font-size:0.7rem;"></i>
+            <span>New Project</span>
+        </div>
+        <div class="page-header">
+            <h1 class="page-title">Create <span>Project</span></h1>
+            <p style="color: var(--text-muted); margin-top: 0.25rem;">Group your experiments into a named project</p>
+        </div>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert-error"><i class="bi bi-exclamation-circle"></i> {{ message }}</div>
+        {% endfor %}
+        {% endif %}
+
+        <div class="form-card">
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label" for="id_name">Project Name <span style="color:#ef4444;">*</span></label>
+                    <input type="text" id="id_name" name="name" class="form-control" placeholder="e.g. Customer Churn Analysis" required maxlength="255">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_description">Description</label>
+                    <textarea id="id_description" name="description" class="form-control" placeholder="What is this project about? What datasets or goals does it cover?"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary-grad">
+                        <i class="bi bi-folder-plus"></i> Create Project
+                    </button>
+                    <a href="{% url 'project_list' %}" class="btn-ghost">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </main>
+{% endblock %}

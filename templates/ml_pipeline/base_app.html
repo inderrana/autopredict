@@ -1,0 +1,201 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Le prédicteur{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+    <style>
+        :root {
+            /* brand */
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --accent: #6366f1;
+            --secondary: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            /* backgrounds */
+            --bg: #000;
+            --bg-primary: #000000;
+            --bg-secondary: #0d0d0d;
+            --bg-tertiary: #1a1a1a;
+            --bg2: #0d0d0d;
+            --bg3: #1a1a1a;
+            --surface: #111;
+            --surface-elevated: #1a1a1a;
+            /* borders & text */
+            --border: #222;
+            --text: #f1f5f9;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --muted: #94a3b8;
+            --secondary-text: #cbd5e1;
+            /* helpers */
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Navbar ── */
+        .top-navbar {
+            background: rgba(17,17,17,0.97);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .navbar-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 58px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            text-decoration: none;
+            color: var(--text);
+        }
+        .brand-icon {
+            width: 30px;
+            height: 30px;
+            background: var(--gradient);
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #fff;
+        }
+        .brand-text { font-size: 0.95rem; font-weight: 700; }
+        .nav-links { display: flex; gap: 0.1rem; }
+        .nav-link {
+            padding: 0.4rem 0.85rem;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nav-link:hover, .nav-link.active {
+            background: rgba(99,102,241,0.15);
+            color: var(--primary);
+        }
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #fff;
+        }
+        .user-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-logout {
+            padding: 0.35rem 0.7rem;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 0.825rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid var(--border);
+        }
+        .btn-logout:hover {
+            color: #ef4444;
+            border-color: rgba(239,68,68,0.4);
+            background: rgba(239,68,68,0.08);
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+        }
+
+        /* ── Footer ── */
+        footer {
+            background: var(--bg2);
+            border-top: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-top: auto;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="top-navbar">
+        <div class="navbar-container">
+            <a href="{% url 'home' %}" class="brand">
+                <div class="brand-icon">LP</div>
+                <span class="brand-text">Le prédicteur</span>
+            </a>
+            <div class="nav-links">
+                {% with url_name=request.resolver_match.url_name %}
+                <a href="{% url 'home' %}" class="nav-link {% if url_name == 'home' %}active{% endif %}">
+                    <i class="bi bi-house"></i> Home
+                </a>
+                <a href="{% url 'pipeline_spa' %}" class="nav-link {% if url_name == 'pipeline_spa' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2"></i> Pipeline
+                </a>
+                <a href="{% url 'project_list' %}" class="nav-link {% if url_name == 'project_list' or url_name == 'project_detail' or url_name == 'project_create' or url_name == 'project_confirm_delete' %}active{% endif %}">
+                    <i class="bi bi-folder"></i> Projects
+                </a>
+                <a href="{% url 'predict' %}" class="nav-link {% if url_name == 'predict' %}active{% endif %}">
+                    <i class="bi bi-lightning"></i> Predict
+                </a>
+                {% endwith %}
+            </div>
+            <div class="user-actions">
+                <a href="{% url 'profile' %}" style="text-decoration:none;">
+                    <div class="user-avatar">{{ request.user.username|slice:":1"|upper }}</div>
+                </a>
+                <a href="{% url 'account_logout' %}" class="btn-logout">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    <footer>© 2026 Le prédicteur · All rights reserved</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
