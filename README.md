@@ -10,7 +10,7 @@ A Django web application for automating machine learning pipelines. Upload a CSV
 - Save trained models and run predictions on new data via the Predict page
 - Home dashboard with KPIs (projects, experiments, saved models)
 - Local username/password authentication
-- Google and Microsoft OAuth support (optional)
+- Google, Microsoft, and GitHub OAuth support (optional)
 
 ## Requirements
 
@@ -48,15 +48,21 @@ Copy `.env.example` to `.env` to configure OAuth providers:
 
 | Variable | Description |
 |---|---|
+| `SECRET_KEY` | Django secret key |
+| `DEBUG` | Set to `False` in production |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
 | `GOOGLE_SECRET` | Google OAuth secret |
 | `MICROSOFT_CLIENT_ID` | Microsoft Entra ID client ID |
 | `MICROSOFT_SECRET` | Microsoft Entra ID secret |
-| `MICROSOFT_TENANT` | Azure tenant ID |
+| `MICROSOFT_TENANT` | Azure tenant ID (`common` or specific tenant) |
+| `GITHUB_CLIENT_ID` | GitHub OAuth App client ID |
+| `GITHUB_SECRET` | GitHub OAuth App secret |
+| `DEFAULT_FROM_EMAIL` | Sender address for system emails |
 
-OAuth redirect URIs:
+OAuth callback URIs to register with each provider:
 - Google: `http://127.0.0.1:8000/accounts/google/login/callback/`
 - Microsoft: `http://127.0.0.1:8000/accounts/microsoft/login/callback/`
+- GitHub: `http://127.0.0.1:8000/accounts/github/login/callback/`
 
 Credentials can also be configured via the Django admin at `/admin/`.
 

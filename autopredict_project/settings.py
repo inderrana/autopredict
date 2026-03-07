@@ -165,6 +165,13 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 ACCOUNT_LOGOUT_ON_GET = True
 
+# Social account settings
+SOCIALACCOUNT_AUTO_SIGNUP = True          # Skip the extra signup form if no conflict
+SOCIALACCOUNT_EMAIL_REQUIRED = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'  # Provider already verified the email
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_LOGIN_ON_GET = True          # Allow direct GET-initiated social logins
+
 # Social auth providers (configure in admin or environment variables)
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
