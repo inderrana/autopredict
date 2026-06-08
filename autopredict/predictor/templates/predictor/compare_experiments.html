@@ -1,0 +1,220 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}Compare Experiments{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-11">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-bar-chart-fill"></i> Compare Experiments</h4>
+            </div>
+            <div class="card-body">
+                {% if not comparison_data %}
+                <p class="text-muted">Select multiple experiments to compare their performance side-by-side.</p>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th width="50">
+                                        <input type="checkbox" id="selectAll" class="form-check-input">
+                                    </th>
+                                    <th>ID</th>
+                                    <th>Dataset</th>
+                                    <th>Target</th>
+                                    <th>Best Model</th>
+                                    <th>Score</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for exp in experiments %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" name="experiment_ids" value="{{ exp.id }}" class="form-check-input experiment-checkbox">
+                                    </td>
+                                    <td>#{{ exp.id }}</td>
+                                    <td>{{ exp.dataset.display_name }}</td>
+                                    <td><span class="badge bg-primary">{{ exp.target_column }}</span></td>
+                                    <td>{{ exp.best_model }}</td>
+                                    <td>
+                                        <strong>{{ exp.best_score|floatformat:4 }}</strong>
+                                        <small class="text-muted">({{ exp.metric_name }})</small>
+                                    </td>
+                                    <td>{{ exp.created_at|date:"M d, Y" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">
+                                        No experiments found. <a href="{% url 'step1' %}">Create one now</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-arrow-left-right"></i> Compare Selected
+                        </button>
+                        <span class="text-muted align-self-center ms-2">
+                            <small>Select at least 2 experiments</small>
+                        </span>
+                    </div>
+                </form>
+                
+                {% else %}
+                
+                <div class="mb-4">
+                    <a href="{% url 'compare_experiments' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left"></i> Back to Selection
+                    </a>
+                </div>
+                
+                <!-- Comparison Table -->
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Attribute</th>
+                                {% for exp in comparison_data %}
+                                <th class="text-center">Experiment #{{ exp.id }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Dataset</strong></td>
+                                {% for exp in comparison_data %}
+                                <td>{{ exp.dataset }}</td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Target Column</strong></td>
+                                {% for exp in comparison_data %}
+                                <td><span class="badge bg-primary">{{ exp.target }}</span></td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Features Count</strong></td>
+                                {% for exp in comparison_data %}
+                                <td>{{ exp.features_count }}</td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Models Tested</strong></td>
+                                {% for exp in comparison_data %}
+                                <td>{{ exp.models|length }}</td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Best Model</strong></td>
+                                {% for exp in comparison_data %}
+                                <td><span class="badge bg-success">{{ exp.best_model }}</span></td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Best Score</strong></td>
+                                {% for exp in comparison_data %}
+                                <td><strong class="text-success">{{ exp.best_score|floatformat:4 }}</strong></td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Evaluation Metric</strong></td>
+                                {% for exp in comparison_data %}
+                                <td>{{ exp.metric }}</td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Hyperparameter Tuning</strong></td>
+                                {% for exp in comparison_data %}
+                                <td>
+                                    {% if exp.hyperparameter_tuning %}
+                                    <span class="badge bg-success">✓ {{ exp.tuning_method|title }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Disabled</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            <tr>
+                                <td><strong>Created</strong></td>
+                                {% for exp in comparison_data %}
+                                <td>{{ exp.created_at|date:"M d, Y H:i" }}</td>
+                                {% endfor %}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Model Performance Comparison -->
+                <h5 class="mt-4 mb-3">Model Performance Comparison</h5>
+                <div class="row">
+                    {% for exp in comparison_data %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Experiment #{{ exp.id }}</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Model</th>
+                                                <th>Accuracy</th>
+                                                <th>F1</th>
+                                                <th>ROC AUC</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for model, metrics in exp.results.items %}
+                                            <tr>
+                                                <td>
+                                                    {% if model == exp.best_model %}
+                                                    <strong>{{ model }} 🏆</strong>
+                                                    {% else %}
+                                                    {{ model }}
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ metrics.accuracy|floatformat:3 }}</td>
+                                                <td>{{ metrics.f1|floatformat:3 }}</td>
+                                                <td>{{ metrics.roc_auc|floatformat:3 }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const experimentCheckboxes = document.querySelectorAll('.experiment-checkbox');
+    
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            experimentCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}Step 6: Results{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="step-indicator text-center">
+            <a href="{% url 'step1' %}" class="step completed text-decoration-none" title="Click to go back">1. Upload</a>
+            <a href="{% url 'step2' %}" class="step completed text-decoration-none" title="Click to go back">2. Target</a>
+            <a href="{% url 'step3' %}" class="step completed text-decoration-none" title="Click to go back">3. Processing</a>
+            <a href="{% url 'step4' %}" class="step completed text-decoration-none" title="Click to go back">4. Features</a>
+            <a href="{% url 'step5' %}" class="step completed text-decoration-none" title="Click to go back">5. Models</a>
+            <span class="step active">6. Results</span>
+        </div>
+
+        {% if not training %}
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-graph-up"></i> Choose Metric & Run Models</h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h5>Configuration Summary</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item"><strong>Models:</strong> {{ selected_models|length }}</li>
+                                <li class="list-group-item"><strong>Features:</strong> {{ features|length }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item">
+                                    <strong>Hyperparameter Tuning:</strong> 
+                                    {% if use_tuning %}
+                                        <span class="badge bg-success">✓ Enabled ({{ tuning_method|title }})</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Disabled</span>
+                                    {% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <p class="text-muted">Select the evaluation metric and start training the models.</p>
+                
+                <form method="post" id="metricForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="metric" class="form-label">
+                            Evaluation Metric
+                            <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                               title="Choose how to measure model performance. Different metrics emphasize different aspects: Accuracy for overall correctness, Precision for avoiding false positives, Recall for catching all positives, F1 for balance."></i>
+                        </label>
+                        <select name="metric" id="metric" class="form-select" required>
+                            <option value="">-- Select Metric --</option>
+                            {% for metric in metrics %}
+                                <option value="{{ metric }}">{{ metric }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            <strong>F1 Score:</strong> Harmonic mean of precision and recall (higher is better)<br>
+                            <strong>ROC AUC:</strong> Area under ROC curve (higher is better)<br>
+                            <strong>Log Loss:</strong> Logarithmic loss (lower is better)
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'step5' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left-circle"></i> Previous
+                        </a>
+                        <button type="submit" class="btn btn-success flex-grow-1">
+                            <i class="bi bi-play-circle"></i> Run Models
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-hourglass-split"></i> Training Models...</h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Please wait while we train your models. This may take a few moments.</p>
+                
+                <div class="mb-4">
+                    <h6>Training Progress</h6>
+                    <div class="progress" style="height: 30px; border-radius: 8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 0%;" id="trainingProgress">
+                            <span id="progressText" style="font-weight: 600;">Preparing...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Progress Log -->
+                <div class="card mb-4" style="background: #f8f9fa; border: 1px solid #e5e7eb;">
+                    <div class="card-header" style="background: white; border-bottom: 1px solid #e5e7eb;">
+                        <h6 class="mb-0"><i class="bi bi-terminal"></i> Training Log</h6>
+                    </div>
+                    <div class="card-body" style="max-height: 300px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.9rem;">
+                        <div id="trainingLog">
+                            <div class="text-muted">Waiting for training to start...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resultsContainer" style="display: none;">
+                    <div class="alert alert-success" style="border-left: 4px solid #10b981;">
+                        <h5 class="alert-heading">
+                            <i class="bi bi-trophy-fill"></i> Best Model: <span id="bestModel"></span>
+                        </h5>
+                        <hr>
+                        <p class="mb-0">Score: <strong id="bestScore"></strong></p>
+                    </div>
+
+                    <!-- Best Hyperparameters (if tuning was used) -->
+                    <div id="bestParamsContainer" style="display: none;" class="mb-4">
+                        <h5 class="mb-3"><i class="bi bi-sliders"></i> Best Hyperparameters</h5>
+                        <div id="bestParamsContent"></div>
+                    </div>
+
+                    <!-- Save Model Button -->
+                    <button id="saveModelBtn" class="btn btn-outline-primary btn-lg w-100 mb-4" style="display: none;">
+                        <i class="bi bi-save"></i> Save Best Model
+                    </button>
+
+                    <h5 class="mt-4 mb-3">All Results:</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead style="background: #f9fafb;">
+                                <tr>
+                                    <th>Model</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsTable">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-house"></i> Home
+                        </a>
+                        <a href="{% url 'reset' %}" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-plus-circle"></i> Start New Experiment
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+{% if training %}
+<script src="{% static 'predictor/js/step6_results.js' %}?v={{ request.session.session_key }}"></script>
+<script>
+    // Start training when page loads
+    const selectedModels = {{ selected_models|safe }};
+    console.log('Selected models:', selectedModels);
+</script>
+{% endif %}
+{% endblock %}

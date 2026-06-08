@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    image: le-predicteur:latest
+    ports:
+      - "8090:8090"
+    volumes:
+      - .:/app
+    environment:
+      - DEBUG=True
+    command: python manage.py runserver 0.0.0.0:8090

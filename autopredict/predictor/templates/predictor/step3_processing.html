@@ -1,0 +1,151 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}Step 3: Processing Options{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="step-indicator text-center">
+            <a href="{% url 'step1' %}" class="step completed text-decoration-none" title="Click to go back">1. Upload</a>
+            <a href="{% url 'step2' %}" class="step completed text-decoration-none" title="Click to go back">2. Target</a>
+            <span class="step active">3. Processing</span>
+            <span class="step">4. Features</span>
+            <span class="step">5. Models</span>
+            <span class="step">6. Results</span>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-gear"></i> Data Cleaning & Processing</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="processingForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <div class="form-check">
+                            {{ form.auto_process }}
+                            <label class="form-check-label" for="{{ form.auto_process.id_for_label }}">
+                                <strong>Auto Processing</strong>
+                                <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                   title="Automatically applies best practices: handles missing values, normalizes numeric data, encodes categorical variables. Recommended for most use cases."></i>
+                                <small class="text-muted d-block">Use recommended settings for data processing</small>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="customOptions" style="display: none;">
+                        <h6 class="border-bottom pb-2 mb-3">Feature Engineering</h6>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.num_poly }}
+                                <label class="form-check-label" for="{{ form.num_poly.id_for_label }}">
+                                    {{ form.num_poly.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Creates polynomial and interaction features (e.g., x^2, x*y). Useful for capturing non-linear relationships. May increase training time."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <h6 class="border-bottom pb-2 mb-3 mt-4">Transformations</h6>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.trans_cat_dt }}
+                                <label class="form-check-label" for="{{ form.trans_cat_dt.id_for_label }}">
+                                    {{ form.trans_cat_dt.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Converts categorical variables (text) into numeric format using Label Encoding. Required for most ML algorithms."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.trans_num_dt }}
+                                <label class="form-check-label" for="{{ form.trans_num_dt.id_for_label }}">
+                                    {{ form.trans_num_dt.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Bins continuous numeric values into categories (e.g., age → young/middle/senior). Useful for creating age groups, price ranges, etc."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.trans_num_ef }}
+                                <label class="form-check-label" for="{{ form.trans_num_ef.id_for_label }}">
+                                    {{ form.trans_num_ef.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Applies equal-frequency binning: divides data into bins with equal number of samples. Good for skewed distributions."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.trans_num_ew }}
+                                <label class="form-check-label" for="{{ form.trans_num_ew.id_for_label }}">
+                                    {{ form.trans_num_ew.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Applies equal-width binning: divides data range into bins of equal size. Simple and interpretable."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <h6 class="border-bottom pb-2 mb-3 mt-4">Encoding</h6>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.repr_dummy }}
+                                <label class="form-check-label" for="{{ form.repr_dummy.id_for_label }}">
+                                    {{ form.repr_dummy.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="One-Hot Encoding: creates binary columns for each category. Best for categorical data with no inherent order (e.g., colors, countries)."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.repr_woe }}
+                                <label class="form-check-label" for="{{ form.repr_woe.id_for_label }}">
+                                    {{ form.repr_woe.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Weight of Evidence: encodes categories based on their predictive power. Useful for credit scoring and binary classification."></i>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ form.drop_cat }}
+                                <label class="form-check-label" for="{{ form.drop_cat.id_for_label }}">
+                                    {{ form.drop_cat.label }}
+                                    <i class="bi bi-info-circle text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="Removes categorical columns from the dataset. Use when you want to work only with numeric features."></i>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <a href="{% url 'step2' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left-circle"></i> Previous
+                        </a>
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-arrow-right-circle"></i> Next
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'predictor/js/step3_processing.js' %}"></script>
+{% endblock %}

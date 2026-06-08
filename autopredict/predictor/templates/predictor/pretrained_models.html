@@ -1,0 +1,99 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}Pretrained Models{% endblock %}
+
+{% block extra_css %}
+<style>
+    .model-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #6366f1;
+    }
+    
+    .model-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    .action-btn {
+        margin: 0 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-box-seam"></i> My Pretrained Models</h2>
+            <a href="{% url 'upload_pretrained' %}" class="btn btn-primary">
+                <i class="bi bi-upload"></i> Upload Model
+            </a>
+        </div>
+
+        {% if models %}
+            <div class="row">
+                {% for model in models %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card model-card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-cpu"></i> {{ model.name }}
+                            </h5>
+                            <p class="card-text text-muted">
+                                {{ model.description|default:"No description provided" }}
+                            </p>
+                            <div class="mb-3">
+                                <span class="badge bg-primary">{{ model.model_type }}</span>
+                                <span class="badge bg-info">{{ model.features|length }} features</span>
+                            </div>
+                            <small class="text-muted d-block mb-3">
+                                <i class="bi bi-clock"></i> Uploaded {{ model.uploaded_at|date:"M d, Y" }}
+                            </small>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'make_prediction' model.id %}" class="btn btn-success">
+                                    <i class="bi bi-play-circle"></i> Make Prediction
+                                </a>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'prediction_history' model.id %}" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-clock-history"></i> History
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            onclick="deleteModel({{ model.id }}, '{{ model.name }}')">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <small class="text-muted">
+                                <strong>Features:</strong> {{ model.features|join:", "|truncatewords:5 }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <div style="font-size: 4rem;">📦</div>
+                <h4>No Pretrained Models</h4>
+                <p class="text-muted">Upload a pretrained model to start making predictions</p>
+                <a href="{% url 'upload_pretrained' %}" class="btn btn-primary btn-lg mt-3">
+                    <i class="bi bi-upload"></i> Upload Your First Model
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function deleteModel(modelId, modelName) {
+    if (confirm(`Are you sure you want to delete "${modelName}"? This action cannot be undone.`)) {
+        window.location.href = `/delete-pretrained/${modelId}/`;
+    }
+}
+</script>
+{% endblock %}

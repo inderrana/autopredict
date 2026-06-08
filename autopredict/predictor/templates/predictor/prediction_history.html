@@ -1,0 +1,94 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}Prediction History{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-clock-history"></i> Prediction History
+                </h4>
+            </div>
+            <div class="card-body">
+                <h5>{{ model.name }}</h5>
+                <p class="text-muted">{{ model.description }}</p>
+                <div class="mb-3">
+                    <span class="badge bg-primary">{{ model.model_type }}</span>
+                    <span class="badge bg-info">{{ predictions.count }} predictions made</span>
+                </div>
+            </div>
+        </div>
+
+        {% if predictions %}
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Input Data</th>
+                                <th>Prediction</th>
+                                <th>Probability</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pred in predictions %}
+                            <tr>
+                                <td>
+                                    {{ pred.created_at|date:"M d, Y" }}<br>
+                                    <small class="text-muted">{{ pred.created_at|date:"H:i:s" }}</small>
+                                </td>
+                                <td>
+                                    <small>
+                                        {% for key, value in pred.input_data.items %}
+                                            <strong>{{ key }}:</strong> {{ value }}<br>
+                                        {% endfor %}
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        {{ pred.prediction.prediction.0 }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if pred.prediction.probability %}
+                                        <small>
+                                            {% for prob in pred.prediction.probability.0 %}
+                                                <span class="badge bg-light text-dark">
+                                                    C{{ forloop.counter0 }}: {{ prob|floatformat:3 }}
+                                                </span>
+                                            {% endfor %}
+                                        </small>
+                                    {% else %}
+                                        <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div style="font-size: 4rem;">📊</div>
+            <h4>No Predictions Yet</h4>
+            <p class="text-muted">Make your first prediction with this model</p>
+            <a href="{% url 'make_prediction' model.id %}" class="btn btn-primary btn-lg mt-3">
+                <i class="bi bi-play-circle"></i> Make Prediction
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="mt-3">
+            <a href="{% url 'pretrained_models' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Models
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

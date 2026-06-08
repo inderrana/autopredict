@@ -1,0 +1,477 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.project-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: var(--white);
+    padding: var(--space-8) 0;
+    margin-bottom: var(--space-6);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xl);
+}
+
+.project-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+}
+
+.stat-card {
+    background: var(--white);
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-xl);
+}
+
+.stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: var(--space-2);
+}
+
+.stat-label {
+    color: var(--gray-600);
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+.experiments-section {
+    background: var(--white);
+    border-radius: var(--radius-xl);
+    padding: var(--space-6);
+    box-shadow: var(--shadow-md);
+}
+
+.experiment-card {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+    transition: all 0.2s ease;
+}
+
+.experiment-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateX(4px);
+    border-color: var(--primary);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="project-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="mb-2">{{ project.name }}</h1>
+                    {% if project.description %}
+                    <p class="mb-0" style="opacity: 0.9;">{{ project.description }}</p>
+                    {% endif %}
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'project_edit' project.id %}" class="btn btn-light">
+                        <i class="bi bi-pencil"></i> Edit
+                    </a>
+                    <a href="{% url 'project_delete' project.id %}" class="btn btn-outline-light">
+                        <i class="bi bi-trash"></i> Delete
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="project-stats">
+            <div class="stat-card">
+                <div class="stat-value">{{ experiments|length }}</div>
+                <div class="stat-label">Experiments</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ dashboards|length }}</div>
+                <div class="stat-label">Dashboards</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ datasets|length }}</div>
+                <div class="stat-label">Datasets</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ avg_score|floatformat:3|default:"N/A" }}</div>
+                <div class="stat-label">Avg Score</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ best_model|default:"N/A" }}</div>
+                <div class="stat-label">Best Model</div>
+            </div>
+        </div>
+
+        <div class="experiments-section mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="mb-0"><i class="bi bi-database"></i> Datasets</h3>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadDatasetModal">
+                    <i class="bi bi-upload"></i> Upload Dataset
+                </button>
+            </div>
+
+            {% if datasets %}
+            <div class="row">
+                {% for dataset in datasets %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="experiment-card h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="mb-0">{{ dataset.name|default:dataset.filename }}</h5>
+                            <span class="badge bg-info">{{ dataset.file.size|filesizeformat }}</span>
+                        </div>
+                        
+                        {% if dataset.description %}
+                        <p class="text-muted small mb-3">{{ dataset.description|truncatewords:15 }}</p>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                            <span><i class="bi bi-clock"></i> {{ dataset.uploaded_at|date:"M d, Y" }}</span>
+                            <span><i class="bi bi-file-earmark"></i> CSV</span>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'step1' %}?dataset={{ dataset.id }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                                <i class="bi bi-play"></i> Use in Experiment
+                            </a>
+                            <a href="{{ dataset.file.url }}" class="btn btn-sm btn-outline-secondary" download>
+                                <i class="bi bi-download"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted mb-4">No datasets uploaded yet.</p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadDatasetModal">
+                    <i class="bi bi-upload"></i> Upload First Dataset
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="experiments-section mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="mb-0"><i class="bi bi-flask"></i> Experiments</h3>
+                <a href="{% url 'step1' %}?project={{ project.id }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> New Experiment
+                </a>
+            </div>
+
+            {% if experiments %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Dataset</th>
+                            <th>Target</th>
+                            <th>Best Model</th>
+                            <th>Score</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exp in experiments %}
+                        <tr>
+                            <td>{{ exp.created_at|date:"M d, Y H:i" }}</td>
+                            <td>{{ exp.dataset.display_name }}</td>
+                            <td><code>{{ exp.target_column }}</code></td>
+                            <td><span class="badge bg-primary">{{ exp.best_model }}</span></td>
+                            <td><strong>{{ exp.best_score|floatformat:4 }}</strong></td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#experimentModal{{ exp.id }}">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    {% if exp.model_saved %}
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown">
+                                            <i class="bi bi-download"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=pkl">
+                                                <i class="bi bi-file-earmark"></i> .pkl
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=pickle">
+                                                <i class="bi bi-file-earmark"></i> .pickle
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=joblib">
+                                                <i class="bi bi-file-earmark-zip"></i> .joblib
+                                            </a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=json">
+                                                <i class="bi bi-filetype-json"></i> Metadata
+                                            </a></li>
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                    <a href="{% url 'export_experiment' exp.id %}?format=json" class="btn btn-outline-info">
+                                        <i class="bi bi-file-earmark-code"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted mb-4">No experiments in this project yet.</p>
+                <a href="{% url 'step1' %}?project={{ project.id }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create First Experiment
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="experiments-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Dashboards</h3>
+                <a href="{% url 'dashboard_create' %}?project={{ project.id }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> New Dashboard
+                </a>
+            </div>
+
+            {% if dashboards %}
+            <div class="row">
+                {% for dashboard in dashboards %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="experiment-card h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="mb-0">{{ dashboard.name }}</h5>
+                            {% if dashboard.is_public %}
+                            <span class="badge bg-success">Public</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Private</span>
+                            {% endif %}
+                        </div>
+                        
+                        {% if dashboard.description %}
+                        <p class="text-muted small mb-3">{{ dashboard.description|truncatewords:15 }}</p>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                            <span><i class="bi bi-clock"></i> {{ dashboard.created_at|date:"M d, Y" }}</span>
+                            <span><i class="bi bi-grid"></i> {{ dashboard.widgets.count }} widgets</span>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'dashboard_view' dashboard.id %}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a href="{% url 'dashboard_builder' dashboard.id %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted mb-4">No dashboards in this project yet.</p>
+                <a href="{% url 'dashboard_create' %}?project={{ project.id }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create First Dashboard
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Upload Dataset Modal -->
+<div class="modal fade" id="uploadDatasetModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> Upload Dataset to Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" enctype="multipart/form-data" action="{% url 'project_upload_dataset' project.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="datasetName" class="form-label">Dataset Name</label>
+                        <input type="text" class="form-control" id="datasetName" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="datasetDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="datasetDescription" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="datasetFile" class="form-label">CSV File</label>
+                        <input type="file" class="form-control" id="datasetFile" name="file" accept=".csv" required>
+                        <div class="form-text">Maximum file size: 50MB</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> Upload
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Experiment Detail Modals -->
+{% for exp in experiments %}
+<div class="modal fade" id="experimentModal{{ exp.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-graph-up"></i> Experiment #{{ exp.id }} - {{ exp.best_model }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Date Created</h6>
+                        <p>{{ exp.created_at|date:"F d, Y H:i" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Dataset</h6>
+                        <p>{{ exp.dataset.display_name }}</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Target Column</h6>
+                        <p><code>{{ exp.target_column }}</code></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Metric Used</h6>
+                        <p><span class="badge bg-info">{{ exp.metric_name }}</span></p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Best Model</h6>
+                        <p><span class="badge bg-success fs-6">{{ exp.best_model }}</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Best Score</h6>
+                        <p class="fs-5"><strong>{{ exp.best_score|floatformat:4 }}</strong></p>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted">Features Used ({{ exp.features|length }})</h6>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for feature in exp.features %}
+                        <span class="badge bg-secondary">{{ feature }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                {% if exp.hyperparameter_tuning %}
+                <div class="mb-3">
+                    <h6 class="text-muted">Hyperparameter Tuning</h6>
+                    <p>
+                        <i class="bi bi-check-circle text-success"></i> 
+                        Enabled ({{ exp.tuning_method|title }} Search)
+                    </p>
+                    {% if exp.best_params %}
+                    <details>
+                        <summary class="text-primary" style="cursor: pointer;">View Best Parameters</summary>
+                        <pre class="bg-light p-3 mt-2 rounded"><code>{{ exp.best_params|safe }}</code></pre>
+                    </details>
+                    {% endif %}
+                </div>
+                {% endif %}
+                
+                <div class="mb-3">
+                    <h6 class="text-muted">All Model Results</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for model, score in exp.results.items %}
+                                <tr {% if model == exp.best_model %}class="table-success"{% endif %}>
+                                    <td>
+                                        {{ model }}
+                                        {% if model == exp.best_model %}
+                                        <span class="badge bg-success">Best</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if score|floatformat:4 %}
+                                        {{ score|floatformat:4 }}
+                                        {% else %}
+                                        <span class="text-danger">{{ score }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                {% if exp.model_saved %}
+                <div class="btn-group">
+                    <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown">
+                        <i class="bi bi-download"></i> Download Model
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=pkl">
+                            <i class="bi bi-file-earmark"></i> .pkl Format
+                        </a></li>
+                        <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=pickle">
+                            <i class="bi bi-file-earmark"></i> .pickle Format
+                        </a></li>
+                        <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=joblib">
+                            <i class="bi bi-file-earmark-zip"></i> .joblib Format
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=json">
+                            <i class="bi bi-filetype-json"></i> Metadata Only
+                        </a></li>
+                    </ul>
+                </div>
+                {% endif %}
+                <a href="{% url 'export_experiment' exp.id %}?format=json" class="btn btn-outline-info">
+                    <i class="bi bi-file-earmark-code"></i> Export JSON
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

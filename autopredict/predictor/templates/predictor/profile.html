@@ -1,0 +1,239 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #6366f1 0%, #14b8a6 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 16px;
+        margin-bottom: 2rem;
+    }
+    
+    .profile-avatar {
+        width: 80px;
+        height: 80px;
+        background: white;
+        color: #6366f1;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: 700;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-box {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        text-align: center;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #6366f1;
+    }
+    
+    .stat-title {
+        color: #64748b;
+        font-weight: 500;
+        margin-top: 0.5rem;
+    }
+    
+    .experiment-table {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    
+    .table {
+        margin-bottom: 0;
+    }
+    
+    .table thead th {
+        border-bottom: 2px solid #e2e8f0;
+        font-weight: 600;
+        color: #475569;
+    }
+    
+    .badge-tuned {
+        background: #10b981;
+        color: white;
+    }
+    
+    .badge-saved {
+        background: #3b82f6;
+        color: white;
+    }
+    
+    .model-badge {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-header">
+    <div class="row align-items-center">
+        <div class="col-auto">
+            <div class="profile-avatar">{{ user.username.0|upper }}</div>
+        </div>
+        <div class="col">
+            <h2 class="mb-1">{{ user.username }}</h2>
+            <p class="mb-0 opacity-75">{{ user.email }}</p>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'step1' %}" class="btn btn-light">New Experiment</a>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-box">
+        <div class="stat-value">{{ total_experiments }}</div>
+        <div class="stat-title">Total Experiments</div>
+    </div>
+    {% for model_count in model_counts|slice:":3" %}
+    <div class="stat-box">
+        <div class="stat-value">{{ model_count.count }}</div>
+        <div class="stat-title">{{ model_count.best_model }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="experiment-table">
+    <h4 class="mb-4">All Experiments</h4>
+    {% if experiments %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Dataset</th>
+                    <th>Target</th>
+                    <th>Best Model</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exp in experiments %}
+                <tr>
+                    <td>{{ exp.created_at|date:"M d, Y" }}<br><small class="text-muted">{{ exp.created_at|date:"H:i" }}</small></td>
+                    <td>{{ exp.dataset.display_name }}</td>
+                    <td><code>{{ exp.target_column }}</code></td>
+                    <td><span class="model-badge">{{ exp.best_model }}</span></td>
+                    <td><strong>{{ exp.best_score|floatformat:4 }}</strong><br><small class="text-muted">{{ exp.metric_name }}</small></td>
+                    <td>
+                        {% if exp.hyperparameter_tuning %}
+                        <span class="badge badge-tuned">✨ Tuned</span><br>
+                        {% endif %}
+                        {% if exp.model_saved %}
+                        <span class="badge badge-saved">💾 Saved</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            {% if exp.model_saved %}
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" title="Download Model">
+                                    <i class="bi bi-download"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=pkl">
+                                        <i class="bi bi-file-earmark"></i> .pkl (Pickle)
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=pickle">
+                                        <i class="bi bi-file-earmark"></i> .pickle
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=joblib">
+                                        <i class="bi bi-file-earmark-zip"></i> .joblib (Compressed)
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="{% url 'download_model' exp.id %}?format=json">
+                                        <i class="bi bi-filetype-json"></i> Metadata Only (JSON)
+                                    </a></li>
+                                </ul>
+                            </div>
+                            {% else %}
+                            <button class="btn btn-outline-success save-model-btn" data-experiment-id="{{ exp.id }}" title="Save Model">
+                                <i class="bi bi-save"></i>
+                            </button>
+                            {% endif %}
+                            <a href="{% url 'export_experiment' exp.id %}?format=json" class="btn btn-outline-info" title="Export JSON">
+                                <i class="bi bi-file-earmark-code"></i>
+                            </a>
+                            <a href="{% url 'export_experiment' exp.id %}?format=csv" class="btn btn-outline-success" title="Export CSV">
+                                <i class="bi bi-filetype-csv"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <p class="text-muted">No experiments yet. Start your first one!</p>
+        <a href="{% url 'step1' %}" class="btn btn-primary">Create Experiment</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.save-model-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const experimentId = this.getAttribute('data-experiment-id');
+        const originalText = this.innerHTML;
+        this.disabled = true;
+        this.innerHTML = '<small>⏳ Saving...</small>';
+        
+        try {
+            const response = await fetch(`/save-model/${experimentId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                this.className = 'btn btn-sm btn-outline-primary';
+                this.innerHTML = '<small>📥 Download</small>';
+                this.onclick = () => window.location.href = `/download-model/${experimentId}/`;
+                alert('Model saved successfully!');
+            } else {
+                throw new Error(data.error);
+            }
+        } catch (error) {
+            alert('Error saving model: ' + error.message);
+            this.disabled = false;
+            this.innerHTML = originalText;
+        }
+    });
+});
+</script>
+{% endblock %}

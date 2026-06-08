@@ -1,0 +1,291 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}Add Widget - {{ dashboard.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.field-group {
+    transition: all 0.3s ease;
+}
+.field-group.hidden {
+    display: none;
+}
+.chart-type-info {
+    background: var(--gray-50);
+    border-left: 4px solid var(--primary);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    margin-top: var(--space-2);
+    font-size: 0.9rem;
+    color: var(--gray-700);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-plus-circle"></i> {{ action }} Widget
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="widgetForm">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">Widget Title *</label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                                <div class="text-danger">{{ form.title.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.chart_type.id_for_label }}" class="form-label">Chart Type *</label>
+                            {{ form.chart_type }}
+                            {% if form.chart_type.errors %}
+                                <div class="text-danger">{{ form.chart_type.errors }}</div>
+                            {% endif %}
+                            <div class="chart-type-info" id="chartTypeInfo"></div>
+                        </div>
+                        
+                        <div class="row field-group" id="xColumnGroup">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.x_column.id_for_label }}" class="form-label">X-Axis Column</label>
+                                {{ form.x_column }}
+                                {% if form.x_column.errors %}
+                                    <div class="text-danger">{{ form.x_column.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3" id="yColumnGroup">
+                                <label for="{{ form.y_column.id_for_label }}" class="form-label">Y-Axis Column</label>
+                                {{ form.y_column }}
+                                {% if form.y_column.errors %}
+                                    <div class="text-danger">{{ form.y_column.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3 field-group" id="colorColumnGroup">
+                            <label for="{{ form.color_column.id_for_label }}" class="form-label">Color Column (Optional)</label>
+                            {{ form.color_column }}
+                            {% if form.color_column.errors %}
+                                <div class="text-danger">{{ form.color_column.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Group data by this column (for pie charts, creates slices)</div>
+                        </div>
+                        
+                        <div class="mb-3 field-group" id="aggregationGroup">
+                            <label for="{{ form.aggregation.id_for_label }}" class="form-label">Aggregation</label>
+                            {{ form.aggregation }}
+                            {% if form.aggregation.errors %}
+                                <div class="text-danger">{{ form.aggregation.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Choose how to aggregate data points</div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="{{ form.width.id_for_label }}" class="form-label">Width (1-12)</label>
+                                {{ form.width }}
+                                {% if form.width.errors %}
+                                    <div class="text-danger">{{ form.width.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="{{ form.height.id_for_label }}" class="form-label">Height (px)</label>
+                                {{ form.height }}
+                                {% if form.height.errors %}
+                                    <div class="text-danger">{{ form.height.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="{{ form.page.id_for_label }}" class="form-label">Page/Tab</label>
+                                {{ form.page }}
+                                <datalist id="pagesList">
+                                    <option value="Page 1">
+                                    <option value="Page 2">
+                                    <option value="Page 3">
+                                    <option value="Overview">
+                                    <option value="Details">
+                                    <option value="Analytics">
+                                </datalist>
+                                {% if form.page.errors %}
+                                    <div class="text-danger">{{ form.page.errors }}</div>
+                                {% endif %}
+                                <div class="form-text">Organize widgets into pages/tabs</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Drill-Through Configuration -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-box-arrow-up-right"></i> Drill-Through Configuration
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3 form-check">
+                                    {{ form.enable_drillthrough }}
+                                    <label class="form-check-label" for="{{ form.enable_drillthrough.id_for_label }}">
+                                        Enable drill-through (click chart to filter another dashboard)
+                                    </label>
+                                </div>
+                                
+                                <div id="drillthroughOptions">
+                                    <div class="mb-3">
+                                        <label for="{{ form.drillthrough_dashboard.id_for_label }}" class="form-label">Target Dashboard</label>
+                                        {{ form.drillthrough_dashboard }}
+                                        {% if form.drillthrough_dashboard.errors %}
+                                            <div class="text-danger">{{ form.drillthrough_dashboard.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Dashboard to navigate to when user clicks a data point</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="{{ form.drillthrough_page.id_for_label }}" class="form-label">Target Page/Tab</label>
+                                        {{ form.drillthrough_page }}
+                                        <datalist id="pagesListDrill">
+                                            <option value="Page 1">
+                                            <option value="Page 2">
+                                            <option value="Details">
+                                            <option value="Analytics">
+                                        </datalist>
+                                        {% if form.drillthrough_page.errors %}
+                                            <div class="text-danger">{{ form.drillthrough_page.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Specific page to navigate to (especially useful for same dashboard)</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="{{ form.drillthrough_column.id_for_label }}" class="form-label">Filter Column</label>
+                                        {{ form.drillthrough_column }}
+                                        {% if form.drillthrough_column.errors %}
+                                            <div class="text-danger">{{ form.drillthrough_column.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Column to use for filtering target dashboard (defaults to X-axis)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'dashboard_builder' dashboard.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary flex-grow-1">
+                                <i class="bi bi-check-circle"></i> {{ action }} Widget
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chartTypeSelect = document.getElementById('{{ form.chart_type.id_for_label }}');
+    const xColumnGroup = document.getElementById('xColumnGroup');
+    const yColumnGroup = document.getElementById('yColumnGroup');
+    const colorColumnGroup = document.getElementById('colorColumnGroup');
+    const aggregationGroup = document.getElementById('aggregationGroup');
+    const chartTypeInfo = document.getElementById('chartTypeInfo');
+    
+    const chartTypeConfig = {
+        'bar': {
+            info: '📊 Bar Chart: Compare values across categories. Requires X-axis (categories) and Y-axis (values).',
+            fields: ['x', 'y', 'color', 'aggregation']
+        },
+        'line': {
+            info: '📈 Line Chart: Show trends over time or continuous data. Requires X-axis and Y-axis.',
+            fields: ['x', 'y', 'color', 'aggregation']
+        },
+        'scatter': {
+            info: '⚡ Scatter Plot: Show relationship between two numeric variables. Requires X-axis and Y-axis.',
+            fields: ['x', 'y', 'color']
+        },
+        'pie': {
+            info: '🥧 Pie Chart: Show proportions of a whole. Requires category column (X-axis) and value column (Y-axis).',
+            fields: ['x', 'y', 'aggregation']
+        },
+        'metric': {
+            info: '💯 Metric: Display a single aggregated value prominently. Only requires Y-axis column.',
+            fields: ['y', 'aggregation']
+        },
+        'table': {
+            info: '📋 Table: Display raw data in tabular format. No configuration needed.',
+            fields: []
+        }
+    };
+    
+    function updateFormFields() {
+        const selectedType = chartTypeSelect.value;
+        const config = chartTypeConfig[selectedType] || chartTypeConfig['bar'];
+        
+        // Update info text
+        chartTypeInfo.textContent = config.info;
+        
+        // Show/hide fields based on chart type
+        if (config.fields.includes('x')) {
+            xColumnGroup.classList.remove('hidden');
+        } else {
+            xColumnGroup.classList.add('hidden');
+        }
+        
+        if (config.fields.includes('y')) {
+            yColumnGroup.classList.remove('hidden');
+        } else {
+            yColumnGroup.classList.add('hidden');
+        }
+        
+        if (config.fields.includes('color')) {
+            colorColumnGroup.classList.remove('hidden');
+        } else {
+            colorColumnGroup.classList.add('hidden');
+        }
+        
+        if (config.fields.includes('aggregation')) {
+            aggregationGroup.classList.remove('hidden');
+        } else {
+            aggregationGroup.classList.add('hidden');
+        }
+    }
+    
+    // Initialize on page load
+    updateFormFields();
+    
+    // Update on change
+    chartTypeSelect.addEventListener('change', updateFormFields);
+    
+    // Toggle drill-through options
+    const enableDrillthroughCheckbox = document.getElementById('{{ form.enable_drillthrough.id_for_label }}');
+    const drillthroughOptions = document.getElementById('drillthroughOptions');
+    
+    function toggleDrillthroughOptions() {
+        if (enableDrillthroughCheckbox.checked) {
+            drillthroughOptions.style.display = 'block';
+        } else {
+            drillthroughOptions.style.display = 'none';
+        }
+    }
+    
+    // Initialize drill-through display
+    toggleDrillthroughOptions();
+    
+    // Update on checkbox change
+    enableDrillthroughCheckbox.addEventListener('change', toggleDrillthroughOptions);
+});
+</script>
+{% endblock %}

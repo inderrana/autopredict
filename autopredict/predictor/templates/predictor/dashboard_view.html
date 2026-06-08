@@ -1,0 +1,664 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}{{ dashboard.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-header {
+    background: linear-gradient(135deg, #0067C5 0%, #004a8f 100%);
+    color: white;
+    padding: 64px 0;
+    margin-bottom: 48px;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.dashboard-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.dashboard-meta {
+    display: flex;
+    gap: 48px;
+    margin-top: 16px;
+    font-size: 0.9rem;
+    opacity: 0.95;
+}
+
+.dashboard-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.widgets-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.widget-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: fadeIn 0.5s ease-out;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+}
+
+.widget-card:hover {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #f3f4f6;
+    flex-shrink: 0;
+}
+
+.widget-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+
+.widget-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #0067C5 0%, #004a8f 100%);
+    color: white;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.widget-content {
+    flex-grow: 1;
+    position: relative;
+    overflow: auto;
+}
+
+.widget-content.chart-widget {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.widget-content.table-widget {
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 100%;
+}
+
+.chart-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.empty-dashboard {
+    text-align: center;
+    padding: 128px 16px;
+    color: #6b7280;
+}
+
+.empty-dashboard-icon {
+    font-size: 4rem;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.metric-value {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #0067C5;
+    text-align: center;
+    margin: 16px 0;
+}
+
+.metric-label {
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+table.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+    margin: 0;
+}
+
+table.data-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+table.data-table th {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 700;
+    color: #1e293b;
+    border-bottom: 2px solid #cbd5e1;
+    border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+table.data-table th:last-child {
+    border-right: none;
+}
+
+table.data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    border-right: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: top;
+}
+
+table.data-table td:last-child {
+    border-right: none;
+}
+
+table.data-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+table.data-table tbody tr:nth-child(even) {
+    background: #fafbfc;
+}
+
+table.data-table tbody tr:nth-child(even):hover {
+    background: #f1f5f9;
+}
+
+.share-section {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin-bottom: 48px;
+}
+
+.visibility-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #f3f4f6;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.visibility-badge.public {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.visibility-badge.private {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="dashboard-info">
+                <div>
+                    <h1 class="mb-0">{{ dashboard.name }}</h1>
+                    {% if dashboard.description %}
+                    <p class="mt-2 mb-0" style="font-size: 1.1rem; opacity: 0.9;">{{ dashboard.description }}</p>
+                    {% endif %}
+                    <div class="dashboard-meta">
+                        <div class="dashboard-meta-item">
+                            <span>📊</span>
+                            <span>{{ widgets|length }} widget{{ widgets|length|pluralize }}</span>
+                        </div>
+                        <div class="dashboard-meta-item">
+                            <span>👤</span>
+                            <span>{{ dashboard.user.username }}</span>
+                        </div>
+                        <div class="dashboard-meta-item">
+                            <span>📅</span>
+                            <span>{{ dashboard.created_at|date:"M d, Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    {% if dashboard.user == request.user %}
+                    <a href="{% url 'dashboard_builder' dashboard.id %}" class="btn btn-light">
+                        <i class="bi bi-pencil"></i> Edit Dashboard
+                    </a>
+                    {% endif %}
+                    <span class="visibility-badge {% if dashboard.is_public %}public{% else %}private{% endif %}">
+                        <i class="bi bi-{% if dashboard.is_public %}globe{% else %}lock{% endif %}"></i>
+                        {{ dashboard.is_public|yesno:"Public,Private" }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Breadcrumb and Filter Display -->
+        {% if source_dashboard or filter_column %}
+        <div class="mb-4">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2">
+                    {% if source_dashboard %}
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'dashboard_view' source_dashboard.id %}">
+                            <i class="bi bi-arrow-left"></i> {{ source_dashboard.name }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="breadcrumb-item active" aria-current="page">{{ dashboard.name }}</li>
+                </ol>
+            </nav>
+            {% if filter_column and filter_value %}
+            <div class="alert alert-info d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-filter-circle"></i>
+                    <strong>Filtered by:</strong> {{ filter_column }} = {{ filter_value }}
+                </div>
+                <a href="{% url 'dashboard_view' dashboard.id %}?page={{ current_page }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Clear Filter
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Page Tabs -->
+        {% if pages|length > 1 %}
+        <ul class="nav nav-tabs mb-4">
+            {% for page_name in pages %}
+            <li class="nav-item">
+                <a class="nav-link {% if page_name == current_page %}active{% endif %}" 
+                   href="?page={{ page_name }}{% if filter_column and filter_value %}&filter_column={{ filter_column }}&filter_value={{ filter_value }}{% endif %}">
+                    {{ page_name }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        
+        {% if widgets %}
+        <div class="widgets-grid">
+            {% for widget in widgets %}
+            <div class="widget-card" style="grid-column: span {{ widget.width|default:6 }}; height: {{ widget.height|default:300 }}px;">
+                <div class="widget-header">
+                    <h3 class="widget-title">{{ widget.title }}</h3>
+                    <span class="widget-type-badge">
+                        {% if widget.chart_type == 'bar' %}📊 Bar Chart
+                        {% elif widget.chart_type == 'line' %}📈 Line Chart
+                        {% elif widget.chart_type == 'scatter' %}⚡ Scatter Plot
+                        {% elif widget.chart_type == 'pie' %}🥧 Pie Chart
+                        {% elif widget.chart_type == 'metric' %}💯 Metric
+                        {% elif widget.chart_type == 'table' %}📋 Table
+                        {% else %}📊 Chart
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="widget-content {% if widget.chart_type == 'table' %}table-widget{% else %}chart-widget{% endif %}">
+                    {% if widget.chart_type == 'metric' %}
+                    <div style="width: 100%;">
+                        <div class="metric-value" id="metric-{{ widget.id }}">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div class="metric-label">{{ widget.y_column|default:"Value" }}</div>
+                    </div>
+                    {% elif widget.chart_type == 'table' %}
+                    <table class="data-table" id="table-{{ widget.id }}">
+                        <thead>
+                            <tr><th>Loading...</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Loading data...</td></tr>
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <canvas id="chart-{{ widget.id }}" class="chart-container"></canvas>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-dashboard">
+            <div class="empty-dashboard-icon">📊</div>
+            <h2>No Widgets Yet</h2>
+            <p class="mb-4">This dashboard doesn't have any widgets yet.</p>
+            {% if dashboard.user == request.user %}
+            <a href="{% url 'dashboard_builder' dashboard.id %}" class="btn btn-primary btn-lg">
+                <i class="bi bi-plus-circle"></i> Add Your First Widget
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const datasetInfo = {{ dataset_info|safe }};
+    const widgetsData = {{ widgets_data|safe }};
+    
+    if (!datasetInfo || !datasetInfo.data) {
+        console.warn('No dataset available');
+        return;
+    }
+    
+    // Render each widget
+    widgetsData.forEach(widget => {
+        renderWidget(widget.id, widget.chart_type, widget.x_column, widget.y_column, widget.color_column, widget.aggregation, datasetInfo);
+    });
+    
+    function renderWidget(widgetId, chartType, xColumn, yColumn, colorColumn, aggregation, datasetInfo) {
+        if (chartType === 'metric') {
+            renderMetric(widgetId, yColumn, aggregation, datasetInfo);
+        } else if (chartType === 'table') {
+            renderTable(widgetId, datasetInfo);
+        } else {
+            renderChart(widgetId, chartType, xColumn, yColumn, colorColumn, aggregation, datasetInfo);
+        }
+    }
+    
+    function renderMetric(widgetId, column, aggregation, datasetInfo) {
+        const data = datasetInfo.data;
+        let value = 0;
+        
+        if (!column || !data || data.length === 0) {
+            document.getElementById('metric-' + widgetId).textContent = 'N/A';
+            return;
+        }
+        
+        const values = data.map(row => parseFloat(row[column])).filter(v => !isNaN(v));
+        
+        if (values.length === 0) {
+            document.getElementById('metric-' + widgetId).textContent = 'N/A';
+            return;
+        }
+        
+        switch(aggregation) {
+            case 'sum':
+                value = values.reduce((a, b) => a + b, 0);
+                break;
+            case 'avg':
+                value = values.reduce((a, b) => a + b, 0) / values.length;
+                break;
+            case 'min':
+                value = Math.min(...values);
+                break;
+            case 'max':
+                value = Math.max(...values);
+                break;
+            case 'count':
+                value = values.length;
+                break;
+            default:
+                value = values.reduce((a, b) => a + b, 0);
+        }
+        
+        document.getElementById('metric-' + widgetId).textContent = value.toLocaleString(undefined, {
+            maximumFractionDigits: 2
+        });
+    }
+    
+    function renderTable(widgetId, datasetInfo) {
+        const tableEl = document.getElementById('table-' + widgetId);
+        const widgetContent = tableEl.closest('.widget-content');
+        
+        // Add table-widget class to parent
+        if (widgetContent) {
+            widgetContent.classList.add('table-widget');
+            widgetContent.classList.remove('chart-widget');
+        }
+        
+        const data = datasetInfo.data || [];
+        const columns = datasetInfo.columns || [];
+        
+        if (data.length === 0) {
+            tableEl.innerHTML = '<thead><tr><th>No Data</th></tr></thead><tbody><tr><td>No data available</td></tr></tbody>';
+            return;
+        }
+        
+        // Clear existing content
+        tableEl.innerHTML = '';
+        
+        // Create header
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        columns.forEach(col => {
+            const th = document.createElement('th');
+            th.textContent = col;
+            headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        tableEl.appendChild(thead);
+        
+        // Create body (limit to 100 rows for performance)
+        const tbody = document.createElement('tbody');
+        data.slice(0, 100).forEach(row => {
+            const tr = document.createElement('tr');
+            columns.forEach(col => {
+                const td = document.createElement('td');
+                const value = row[col];
+                td.textContent = value !== null && value !== undefined ? value : '';
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+        tableEl.appendChild(tbody);
+    }
+    
+    function renderChart(widgetId, chartType, xColumn, yColumn, colorColumn, aggregation, datasetInfo) {
+        const ctx = document.getElementById('chart-' + widgetId);
+        if (!ctx) return;
+        
+        // Add chart-widget class to parent
+        const widgetContent = ctx.closest('.widget-content');
+        if (widgetContent) {
+            widgetContent.classList.add('chart-widget');
+            widgetContent.classList.remove('table-widget');
+        }
+        
+        const data = datasetInfo.data || [];
+        
+        if (!xColumn || !yColumn || data.length === 0) {
+            ctx.getContext('2d').fillText('No data configured', 50, 50);
+            return;
+        }
+        
+        // Prepare data based on aggregation
+        let chartData = prepareChartData(data, xColumn, yColumn, colorColumn, aggregation);
+        
+        // Find widget config for drill-through
+        const widgetConfig = widgetsData.find(w => w.id === widgetId);
+        
+        const config = {
+            type: chartType === 'scatter' ? 'scatter' : chartType,
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 2,
+                plugins: {
+                    legend: {
+                        display: chartType === 'pie' || colorColumn,
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (chartType === 'scatter') {
+                                    label += '(' + context.parsed.x + ', ' + context.parsed.y + ')';
+                                } else {
+                                    label += context.parsed.y;
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: chartType !== 'pie' ? {
+                    y: {
+                        beginAtZero: true
+                    }
+                } : {},
+                onClick: function(evt, activeElements) {
+                    // Handle drill-through click
+                    if (widgetConfig && widgetConfig.enable_drillthrough && widgetConfig.drillthrough_dashboard_id && activeElements.length > 0) {
+                        const element = activeElements[0];
+                        const label = chartData.labels[element.index];
+                        const filterColumn = widgetConfig.drillthrough_column || xColumn;
+                        
+                        if (label && filterColumn) {
+                            // Navigate to target dashboard with filter
+                            const targetDashboardId = widgetConfig.drillthrough_dashboard_id;
+                            const currentDashboardId = {{ dashboard.id }};
+                            const targetPage = widgetConfig.drillthrough_page || 'Page 1';
+                            
+                            // Build URL with page parameter
+                            let url = `/dashboards/${targetDashboardId}/?filter_column=${encodeURIComponent(filterColumn)}&filter_value=${encodeURIComponent(label)}&page=${encodeURIComponent(targetPage)}`;
+                            
+                            // Add source dashboard if navigating to different dashboard
+                            if (targetDashboardId !== currentDashboardId) {
+                                url += `&source=${currentDashboardId}`;
+                            }
+                            
+                            window.location.href = url;
+                        }
+                    }
+                }
+            }
+        };
+        
+        // Add cursor pointer if drill-through enabled
+        if (widgetConfig && widgetConfig.enable_drillthrough && widgetConfig.drillthrough_dashboard_id) {
+            ctx.style.cursor = 'pointer';
+        }
+        
+        new Chart(ctx, config);
+    }
+    
+    function prepareChartData(data, xColumn, yColumn, colorColumn, aggregation) {
+        // Group data by xColumn
+        const grouped = {};
+        
+        data.forEach(row => {
+            const xValue = row[xColumn];
+            const yValue = parseFloat(row[yColumn]);
+            
+            if (xValue === null || xValue === undefined || isNaN(yValue)) return;
+            
+            if (!grouped[xValue]) {
+                grouped[xValue] = [];
+            }
+            grouped[xValue].push(yValue);
+        });
+        
+        // Apply aggregation
+        const labels = Object.keys(grouped);
+        const values = labels.map(label => {
+            const vals = grouped[label];
+            switch(aggregation) {
+                case 'sum':
+                    return vals.reduce((a, b) => a + b, 0);
+                case 'avg':
+                    return vals.reduce((a, b) => a + b, 0) / vals.length;
+                case 'min':
+                    return Math.min(...vals);
+                case 'max':
+                    return Math.max(...vals);
+                case 'count':
+                    return vals.length;
+                default:
+                    return vals.reduce((a, b) => a + b, 0);
+            }
+        });
+        
+        return {
+            labels: labels,
+            datasets: [{
+                label: yColumn,
+                data: values,
+                backgroundColor: [
+                    'rgba(0, 103, 197, 0.7)',
+                    'rgba(52, 168, 83, 0.7)',
+                    'rgba(251, 188, 5, 0.7)',
+                    'rgba(234, 67, 53, 0.7)',
+                    'rgba(156, 39, 176, 0.7)',
+                    'rgba(255, 112, 67, 0.7)',
+                ],
+                borderColor: [
+                    'rgba(0, 103, 197, 1)',
+                    'rgba(52, 168, 83, 1)',
+                    'rgba(251, 188, 5, 1)',
+                    'rgba(234, 67, 53, 1)',
+                    'rgba(156, 39, 176, 1)',
+                    'rgba(255, 112, 67, 1)',
+                ],
+                borderWidth: 2
+            }]
+        };
+    }
+});
+</script>
+{% endblock %}

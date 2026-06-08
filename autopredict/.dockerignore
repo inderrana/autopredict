@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+env/
+venv/
+.env
+db.sqlite3
+README.md
+FEATURES_IMPLEMENTATION.md
+TEST_SUMMARY.md

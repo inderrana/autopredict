@@ -1,0 +1,109 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}Compare Experiments - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.comparison-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: var(--white);
+    padding: var(--space-8) 0;
+    margin-bottom: var(--space-6);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xl);
+}
+
+.comparison-table {
+    background: var(--white);
+    border-radius: var(--radius-xl);
+    padding: var(--space-6);
+    box-shadow: var(--shadow-lg);
+    overflow-x: auto;
+}
+
+.comparison-table table {
+    min-width: 800px;
+}
+
+.best-score {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    font-weight: 700;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+}
+
+.metric-cell {
+    font-weight: 600;
+    color: var(--gray-700);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="comparison-header">
+        <div class="container">
+            <h1 class="mb-2">Compare Experiments</h1>
+            <p class="mb-0" style="opacity: 0.9;">{{ project.name }}</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="comparison-table">
+            {% if experiments %}
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Dataset</th>
+                        <th>Target</th>
+                        <th>Best Model</th>
+                        <th>Score</th>
+                        <th>Metric</th>
+                        <th>Tuned</th>
+                        <th>Features</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exp in experiments %}
+                    <tr>
+                        <td>{{ exp.created_at|date:"M d, Y" }}</td>
+                        <td>{{ exp.dataset.display_name }}</td>
+                        <td><code>{{ exp.target_column }}</code></td>
+                        <td><span class="badge bg-primary">{{ exp.best_model }}</span></td>
+                        <td class="metric-cell {% if forloop.first %}best-score{% endif %}">
+                            {{ exp.best_score|floatformat:4 }}
+                        </td>
+                        <td>{{ exp.metric_name }}</td>
+                        <td>
+                            {% if exp.hyperparameter_tuning %}
+                            <span class="badge bg-success">✓ Yes</span>
+                            {% else %}
+                            <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ exp.features|length }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted">No experiments to compare yet.</p>
+                <a href="{% url 'step1' %}?project={{ project.id }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create Experiment
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="mt-4">
+            <a href="{% url 'project_detail' project.id %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Project
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

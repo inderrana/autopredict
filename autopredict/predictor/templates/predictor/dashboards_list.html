@@ -1,0 +1,77 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}My Dashboards - AutoPredict{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-grid-3x3-gap-fill"></i> My Dashboards</h2>
+        <a href="{% url 'dashboard_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> New Dashboard
+        </a>
+    </div>
+
+    {% if dashboards %}
+    <div class="row">
+        {% for dashboard in dashboards %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 hover-shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-grid"></i> {{ dashboard.name }}
+                        </h5>
+                        {% if dashboard.is_public %}
+                        <span class="badge bg-info"><i class="bi bi-globe"></i> Public</span>
+                        {% else %}
+                        <span class="badge bg-secondary"><i class="bi bi-lock"></i> Private</span>
+                        {% endif %}
+                    </div>
+                    
+                    {% if dashboard.description %}
+                    <p class="card-text text-muted">{{ dashboard.description|truncatewords:20 }}</p>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            <i class="bi bi-database"></i> {{ dashboard.dataset.display_name }}
+                        </small>
+                    </div>
+                    
+                    <div class="stat-box mb-3 text-center">
+                        <h3 class="text-primary mb-0">{{ dashboard.widgets.count }}</h3>
+                        <small class="text-muted">Widget{{ dashboard.widgets.count|pluralize }}</small>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'dashboard_view' dashboard.id %}" class="btn btn-outline-primary flex-grow-1">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                        <a href="{% url 'dashboard_builder' dashboard.id %}" class="btn btn-outline-success">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <a href="{% url 'dashboard_edit' dashboard.id %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-gear"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-footer text-muted small">
+                    <i class="bi bi-clock"></i> Updated {{ dashboard.updated_at|timesince }} ago
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-grid-3x3" style="font-size: 4rem; color: var(--primary-color); opacity: 0.3;"></i>
+        <h4 class="mt-3">No Dashboards Yet</h4>
+        <p class="text-muted">Create custom dashboards to visualize your data like Power BI</p>
+        <a href="{% url 'dashboard_create' %}" class="btn btn-primary mt-3">
+            <i class="bi bi-plus-circle"></i> Create First Dashboard
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

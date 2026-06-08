@@ -1,0 +1,202 @@
+{% extends 'predictor/base.html' %}
+{% load static %}
+
+{% block title %}Step 5: Select Models{% endblock %}
+
+{% block extra_css %}
+<style>
+    .model-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 2px solid #e2e8f0;
+    }
+    
+    .model-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15);
+    }
+    
+    .model-card.selected {
+        border-color: #6366f1;
+        background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    }
+    
+    .model-icon {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .tuning-card {
+        border-left: 4px solid #6366f1;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="step-indicator text-center">
+            <a href="{% url 'step1' %}" class="step completed text-decoration-none" title="Click to go back">1. Upload</a>
+            <a href="{% url 'step2' %}" class="step completed text-decoration-none" title="Click to go back">2. Target</a>
+            <a href="{% url 'step3' %}" class="step completed text-decoration-none" title="Click to go back">3. Processing</a>
+            <a href="{% url 'step4' %}" class="step completed text-decoration-none" title="Click to go back">4. Features</a>
+            <span class="step active">5. Models</span>
+            <span class="step">6. Results</span>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-cpu"></i> Select Models to Run</h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Choose one or more machine learning models to train and evaluate.</p>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="selectAll">
+                            <i class="bi bi-check-all"></i> Select All
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAll">
+                            <i class="bi bi-x"></i> Deselect All
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        {% for model in models %}
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="card model-card h-100 selected" data-model="{{ model }}">
+                                    <div class="card-body text-center">
+                                        <div class="model-icon">
+                                            {% if 'Logistic' in model %}🎯
+                                            {% elif 'Ridge' in model %}📊
+                                            {% elif 'Decision' in model %}🌳
+                                            {% elif 'Random' in model %}🌲
+                                            {% elif 'Extra' in model %}🌴
+                                            {% elif 'Gradient' in model %}📈
+                                            {% elif 'AdaBoost' in model %}🚀
+                                            {% elif 'XGBoost' in model %}⚡
+                                            {% elif 'LightGBM' in model %}💡
+                                            {% elif 'CatBoost' in model %}🐱
+                                            {% elif 'SVC' in model %}🎓
+                                            {% elif 'MLP' in model %}🧠
+                                            {% elif 'Naive' in model %}🎲
+                                            {% elif 'KNN' in model %}📍
+                                            {% else %}🤖{% endif %}
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input model-checkbox" type="checkbox" 
+                                                   name="models" value="{{ model }}" 
+                                                   id="model_{{ forloop.counter }}" checked>
+                                            <label class="form-check-label" for="model_{{ forloop.counter }}">
+                                                <strong>{{ model }}</strong>
+                                            </label>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary mt-2 w-100" 
+                                                data-bs-toggle="collapse" 
+                                                data-bs-target="#params_{{ forloop.counter }}">
+                                            <i class="bi bi-sliders"></i> Custom Params
+                                        </button>
+                                        <div class="collapse mt-2" id="params_{{ forloop.counter }}">
+                                            <textarea class="form-control form-control-sm" 
+                                                      name="params_{{ model }}" 
+                                                      rows="3" 
+                                                      placeholder='{"max_depth": 10, "learning_rate": 0.01}'
+                                                      style="font-size: 0.75rem; font-family: monospace;"></textarea>
+                                            <div class="form-text" style="font-size: 0.7rem;">JSON format. Example: {"n_estimators": 100}</div>
+                                        </div>
+                                        <small class="text-muted d-block mt-2">
+                                            {% if 'Logistic' in model %}Linear classification
+                                            {% elif 'Ridge' in model %}Regularized linear
+                                            {% elif 'Decision' in model %}Tree-based decisions
+                                            {% elif 'Random' in model %}Ensemble of trees
+                                            {% elif 'Extra' in model %}Randomized trees
+                                            {% elif 'Gradient' in model %}Gradient boosting
+                                            {% elif 'AdaBoost' in model %}Adaptive boosting
+                                            {% elif 'XGBoost' in model %}Extreme boosting
+                                            {% elif 'LightGBM' in model %}Light GBM
+                                            {% elif 'CatBoost' in model %}Categorical boosting
+                                            {% elif 'SVC' in model %}Support vectors
+                                            {% elif 'MLP' in model %}Neural network
+                                            {% elif 'Naive' in model %}Probabilistic
+                                            {% elif 'KNN' in model %}Nearest neighbors
+                                            {% else %}Machine learning{% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        <span id="selectedCount">{{ models|length }}</span> model(s) selected
+                    </div>
+
+                    <hr class="my-4">
+                    
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary bg-opacity-10">
+                            <h5 class="mb-0">
+                                <i class="bi bi-sliders"></i> Hyperparameter Tuning
+                                <i class="bi bi-info-circle text-primary ms-2" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                   title="Automatically finds the best parameters for your models (e.g., learning rate, tree depth). Significantly improves accuracy but increases training time 5-10x."></i>
+                                <span class="badge bg-success ms-2">Optional</span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" name="use_tuning" 
+                                       id="useTuning" value="true">
+                                <label class="form-check-label" for="useTuning">
+                                    <strong>Enable Hyperparameter Optimization</strong>
+                                    <i class="bi bi-info-circle text-primary ms-2" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                       title="When enabled, the system will test multiple parameter combinations to find the best settings for your specific dataset."></i>
+                                </label>
+                                <div class="form-text">
+                                    Automatically search for the best parameters for each model. 
+                                    This will increase training time but may improve performance.
+                                </div>
+                            </div>
+                            
+                            <div id="tuningOptions" style="display: none;">
+                                <div class="mb-3">
+                                    <label for="tuningMethod" class="form-label">Tuning Method</label>
+                                    <select name="tuning_method" id="tuningMethod" class="form-select">
+                                        <option value="grid">Grid Search CV (Exhaustive)</option>
+                                        <option value="random">Random Search CV (Faster)</option>
+                                    </select>
+                                    <div class="form-text">
+                                        <strong>Grid Search:</strong> Tests all parameter combinations (slower, thorough)<br>
+                                        <strong>Random Search:</strong> Samples random combinations (faster, usually sufficient)
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-clock-history"></i> 
+                                    <strong>Note:</strong> Hyperparameter tuning will significantly increase training time 
+                                    (typically 5-10x longer depending on the number of models and parameters).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'step4' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left-circle"></i> Previous
+                        </a>
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-arrow-right-circle"></i> Continue to Results
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'predictor/js/step5_models.js' %}"></script>
+{% endblock %}

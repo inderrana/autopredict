@@ -1,0 +1,263 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        color: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 8px 24px rgba(0, 120, 212, 0.25);
+    }
+    
+    .stat-card.secondary {
+        background: linear-gradient(135deg, var(--success) 0%, #0e6b0e 100%);
+        box-shadow: 0 8px 24px rgba(16, 124, 16, 0.25);
+    }
+    
+    .stat-card.tertiary {
+        background: linear-gradient(135deg, var(--secondary) 0%, #00947a 100%);
+        box-shadow: 0 8px 24px rgba(0, 178, 148, 0.25);
+    }
+    
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0.5rem 0;
+        letter-spacing: -0.02em;
+    }
+    
+    .stat-label {
+        font-size: 0.875rem;
+        opacity: 0.9;
+        font-weight: 500;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-top: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="bi bi-graph-up-arrow"></i> Analytics Dashboard</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total Experiments</div>
+            <div class="stat-value">{{ total_experiments }}</div>
+            <div class="stat-label"><i class="bi bi-flask"></i> ML Experiments Completed</div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="stat-card secondary">
+            <div class="stat-label">Average Score</div>
+            <div class="stat-value">{{ avg_score|floatformat:3 }}</div>
+            <div class="stat-label"><i class="bi bi-star-fill"></i> Across All Experiments</div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="stat-card tertiary">
+            <div class="stat-label">Models Tested</div>
+            <div class="stat-value">{{ model_usage|length }}</div>
+            <div class="stat-label"><i class="bi bi-cpu-fill"></i> Different Algorithms</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-activity"></i> Performance Over Time</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pie-chart-fill"></i> Model Usage</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 250px;">
+                    <canvas id="modelUsageChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Experiments</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Dataset</th>
+                                <th>Target</th>
+                                <th>Best Model</th>
+                                <th>Score</th>
+                                <th>Metric</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exp in recent_experiments %}
+                            <tr>
+                                <td><strong>#{{ exp.id }}</strong></td>
+                                <td>{{ exp.dataset.display_name }}</td>
+                                <td><span class="badge bg-primary">{{ exp.target_column }}</span></td>
+                                <td>{{ exp.best_model }}</td>
+                                <td><strong>{{ exp.best_score|floatformat:4 }}</strong></td>
+                                <td>{{ exp.metric_name }}</td>
+                                <td>{{ exp.created_at|date:"M d, Y" }}</td>
+                                <td>
+                                    <a href="{% url 'export_experiment' exp.id %}?format=json" class="btn btn-sm btn-outline-primary" title="Export JSON">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <a href="{% url 'export_experiment' exp.id %}?format=csv" class="btn btn-sm btn-outline-success" title="Export CSV">
+                                        <i class="bi bi-filetype-csv"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">
+                                    No experiments yet. <a href="{% url 'step1' %}">Create your first experiment</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Performance over time chart
+const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+const experimentsData = {{ experiments_data|safe }};
+
+const performanceChart = new Chart(performanceCtx, {
+    type: 'line',
+    data: {
+        labels: experimentsData.map(exp => exp.date),
+        datasets: [{
+            label: 'Model Score',
+            data: experimentsData.map(exp => exp.score),
+            borderColor: 'rgb(0, 120, 212)',
+            backgroundColor: 'rgba(0, 120, 212, 0.1)',
+            tension: 0.4,
+            fill: true,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: 'rgb(0, 120, 212)',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    afterLabel: function(context) {
+                        const index = context.dataIndex;
+                        const exp = experimentsData[index];
+                        return `Model: ${exp.model}\nMetric: ${exp.metric}\nDataset: ${exp.dataset}`;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 1,
+                grid: {
+                    color: 'rgba(0, 0, 0, 0.05)'
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// Model usage pie chart
+const modelUsageCtx = document.getElementById('modelUsageChart').getContext('2d');
+const modelUsage = {{ model_usage|safe }};
+
+const modelUsageChart = new Chart(modelUsageCtx, {
+    type: 'doughnut',
+    data: {
+        labels: Object.keys(modelUsage),
+        datasets: [{
+            data: Object.values(modelUsage),
+            backgroundColor: [
+                'rgba(0, 120, 212, 0.8)',
+                'rgba(16, 124, 16, 0.8)',
+                'rgba(0, 178, 148, 0.8)',
+                'rgba(255, 185, 0, 0.8)',
+                'rgba(209, 52, 56, 0.8)',
+                'rgba(99, 102, 241, 0.8)',
+                'rgba(236, 72, 153, 0.8)'
+            ],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    font: {
+                        size: 11
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

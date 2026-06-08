@@ -1,0 +1,112 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}Upload Pretrained Model{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-upload"></i> Upload Pretrained Model</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Upload Guidelines:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Model must be saved in .pkl, .pickle, or .joblib format</li>
+                        <li>Model should be a trained scikit-learn compatible model</li>
+                        <li>Provide feature names in the exact order expected by the model</li>
+                        <li>Maximum file size: 100MB</li>
+                    </ul>
+                </div>
+
+                <div class="alert alert-success">
+                    <i class="bi bi-code-square"></i>
+                    <strong>Need help using downloaded models?</strong><br>
+                    Download our <a href="{% url 'serve_media' 'model_usage_example.py' %}" class="alert-link" download><i class="bi bi-download"></i> Python usage example script</a> to learn how to load and use models locally.
+                </div>
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            <strong>Model Name</strong> <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="text-danger">{{ form.name.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.model_type.id_for_label }}" class="form-label">
+                            <strong>Model Type</strong> <span class="text-danger">*</span>
+                        </label>
+                        {{ form.model_type }}
+                        <small class="form-text text-muted">
+                            e.g., RandomForest, XGBoost, LogisticRegression, etc.
+                        </small>
+                        {% if form.model_type.errors %}
+                            <div class="text-danger">{{ form.model_type.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            <strong>Description</strong>
+                        </label>
+                        {{ form.description }}
+                        <small class="form-text text-muted">
+                            Optional: Describe what this model predicts and how it was trained
+                        </small>
+                        {% if form.description.errors %}
+                            <div class="text-danger">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.model_file.id_for_label }}" class="form-label">
+                            <strong>Model File</strong> <span class="text-danger">*</span>
+                        </label>
+                        {{ form.model_file }}
+                        <small class="form-text text-muted">
+                            Upload your trained model (.pkl, .pickle, or .joblib)
+                        </small>
+                        {% if form.model_file.errors %}
+                            <div class="text-danger">{{ form.model_file.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.features_text.id_for_label }}" class="form-label">
+                            <strong>Feature Names</strong> <span class="text-danger">*</span>
+                        </label>
+                        {{ form.features_text }}
+                        <small class="form-text text-muted">
+                            Enter feature names in the exact order expected by the model.<br>
+                            You can separate them with commas or put each on a new line.<br>
+                            Example: age, income, education_years, experience
+                        </small>
+                        {% if form.features_text.errors %}
+                            <div class="text-danger">{{ form.features_text.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-upload"></i> Upload Model
+                        </button>
+                        <a href="{% url 'pretrained_models' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Models
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
