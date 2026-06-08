@@ -1,0 +1,208 @@
+{% extends "ml_pipeline/base_app.html" %}
+{% load static %}
+
+{% block title %}Home – Le prédicteur{% endblock %}
+{% block extra_css %}
+    <style>
+        :root {
+            --primary: #6366f1; --primary-light: #818cf8;
+            --bg: #000; --surface: #111; --bg2: #0d0d0d; --bg3: #1a1a1a;
+            --border: #222; --text: #f1f5f9; --muted: #94a3b8; --secondary-text: #cbd5e1;
+            --success: #10b981; --warning: #f59e0b;
+            --gradient: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+
+        /* ── Navbar ── */
+        .top-navbar { background: rgba(17,17,17,0.97); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .navbar-container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 58px; }
+        .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text); }
+        .brand-icon { width: 30px; height: 30px; background: var(--gradient); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: #fff; }
+        .brand-text { font-size: 0.95rem; font-weight: 700; }
+        .nav-links { display: flex; gap: 0.1rem; }
+        .nav-link { padding: 0.4rem 0.85rem; border-radius: 8px; text-decoration: none; color: var(--muted); font-size: 0.875rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 5px; }
+        .nav-link:hover, .nav-link.active { background: rgba(99,102,241,0.15); color: var(--primary); }
+        .user-avatar { width: 28px; height: 28px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: #fff; }
+        .user-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-logout { padding: 0.35rem 0.7rem; border-radius: 8px; text-decoration: none; color: var(--muted); font-size: 0.825rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); }
+        .btn-logout:hover { color: #ef4444; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+        footer { background: var(--bg2); border-top: 1px solid var(--border); padding: 1.5rem 2rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+        /* ── Layout ── */
+        .main { max-width:1200px; margin:0 auto; padding:2rem 1.5rem; flex:1; width:100%; }
+
+        /* ── Greeting ── */
+        .greeting { margin-bottom:2rem; }
+        .greeting h1 { font-size:1.5rem; font-weight:700; margin-bottom:0.2rem; }
+        .greeting p { color:var(--muted); font-size:0.875rem; }
+
+        /* ── KPI strip ── */
+        .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem; }
+        .kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.25rem; display:flex; align-items:center; gap:1rem; }
+        .kpi-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+        .kpi-value { font-size:1.5rem; font-weight:700; line-height:1; }
+        .kpi-label { font-size:0.78rem; color:var(--muted); margin-top:2px; }
+
+        /* ── Section header ── */
+        .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+        .section-title { font-size:1rem; font-weight:600; }
+        .btn-sm-pill { background:var(--gradient); border:none; color:#fff; padding:.4rem 1rem; border-radius:99px; font-size:0.8rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; transition:opacity .2s; }
+        .btn-sm-pill:hover { opacity:.88; color:#fff; }
+        .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--muted); padding:.38rem .85rem; border-radius:8px; font-size:0.8rem; font-weight:500; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; transition:all .2s; }
+        .btn-ghost:hover { border-color:var(--primary); color:var(--primary-light); }
+
+        /* ── Project cards ── */
+        .projects-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem; }
+        .project-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.25rem; text-decoration:none; color:inherit; display:block; transition:all .2s; }
+        .project-card:hover { border-color:var(--primary); transform:translateY(-2px); box-shadow:0 6px 20px rgba(99,102,241,.15); }
+        .p-card-head { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:.75rem; }
+        .p-icon { width:38px; height:38px; background:var(--gradient); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:1rem; color:#fff; flex-shrink:0; }
+        .p-name { font-size:.95rem; font-weight:600; margin-bottom:.2rem; color:var(--text); }
+        .p-desc { font-size:.78rem; color:var(--muted); line-height:1.4; margin-bottom:.75rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .p-meta { display:flex; gap:.75rem; font-size:.75rem; color:var(--muted); }
+        .p-meta span { display:flex; align-items:center; gap:3px; }
+
+        /* ── Recent experiments table ── */
+        .exp-table { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+        .exp-table table { width:100%; border-collapse:collapse; font-size:.85rem; }
+        .exp-table th { background:var(--bg3); padding:.6rem 1rem; text-align:left; color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+        .exp-table td { padding:.65rem 1rem; border-top:1px solid var(--border); color:var(--secondary-text); }
+        .exp-table tr:hover td { background:rgba(255,255,255,.02); }
+        .badge-model { background:rgba(99,102,241,.15); color:var(--primary-light); border-radius:99px; padding:.2rem .65rem; font-size:.72rem; font-weight:600; }
+
+        /* ── Empty state ── */
+        .empty { text-align:center; padding:2.5rem 1rem; color:var(--muted); }
+        .empty i { font-size:2.5rem; display:block; margin-bottom:.75rem; opacity:.4; }
+
+        /* ── CTA Banner ── */
+        .cta-banner { background:linear-gradient(135deg,rgba(99,102,241,.15) 0%,rgba(118,75,162,.15) 100%); border:1px solid rgba(99,102,241,.25); border-radius:14px; padding:1.5rem 2rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:2rem; }
+        .cta-banner h2 { font-size:1.1rem; font-weight:700; margin-bottom:.2rem; }
+        .cta-banner p { font-size:.85rem; color:var(--muted); }
+        .btn-cta { background:var(--gradient); border:none; color:#fff; padding:.6rem 1.5rem; border-radius:10px; font-size:.875rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:opacity .2s; white-space:nowrap; }
+        .btn-cta:hover { opacity:.88; color:#fff; }
+
+        @media (max-width: 768px) {
+            .kpi-grid { grid-template-columns: repeat(2,1fr); }
+            .cta-banner { flex-direction:column; align-items:flex-start; }
+        }
+    </style>
+{% endblock %}
+{% block content %}
+
+    <main class="main">
+
+        <!-- Greeting -->
+        <div class="greeting">
+            <h1>Hey, {{ request.user.username }} 👋</h1>
+            <p>Here's what's going on with your ML projects.</p>
+        </div>
+
+        <!-- KPI strip -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background:rgba(99,102,241,.15); color:#818cf8;"><i class="bi bi-folder2"></i></div>
+                <div>
+                    <div class="kpi-value">{{ total_projects }}</div>
+                    <div class="kpi-label">Projects</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background:rgba(16,185,129,.15); color:#34d399;"><i class="bi bi-flask"></i></div>
+                <div>
+                    <div class="kpi-value">{{ total_experiments }}</div>
+                    <div class="kpi-label">Experiments</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background:rgba(245,158,11,.15); color:#fbbf24;"><i class="bi bi-bookmark-star"></i></div>
+                <div>
+                    <div class="kpi-value">{{ total_saved_models }}</div>
+                    <div class="kpi-label">Saved Models</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background:rgba(14,165,233,.15); color:#38bdf8;"><i class="bi bi-table"></i></div>
+                <div>
+                    <div class="kpi-value">{{ total_datasets }}</div>
+                    <div class="kpi-label">Datasets</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="cta-banner">
+            <div>
+                <h2>Start a new pipeline</h2>
+                <p>Upload a dataset, pick your target, train models — in minutes.</p>
+            </div>
+            <a href="{% url 'pipeline_spa' %}" class="btn-cta">
+                <i class="bi bi-play-circle-fill"></i> Launch Pipeline
+            </a>
+        </div>
+
+        <!-- Projects -->
+        <div class="section-header">
+            <span class="section-title"><i class="bi bi-folder2" style="color:var(--primary-light); margin-right:6px;"></i>Your Projects</span>
+            <div style="display:flex; gap:.5rem;">
+                <a href="{% url 'project_list' %}" class="btn-ghost"><i class="bi bi-list"></i> View All</a>
+                <a href="{% url 'project_create' %}" class="btn-sm-pill"><i class="bi bi-plus-lg"></i> New Project</a>
+            </div>
+        </div>
+
+        {% if projects %}
+        <div class="projects-grid" style="margin-bottom:2rem;">
+            {% for p in projects %}
+            <a href="{% url 'project_detail' p.id %}" class="project-card">
+                <div class="p-card-head">
+                    <div class="p-icon"><i class="bi bi-folder2-open"></i></div>
+                </div>
+                <div class="p-name">{{ p.name }}</div>
+                <div class="p-desc">{{ p.description|default:"No description" }}</div>
+                <div class="p-meta">
+                    <span><i class="bi bi-flask"></i> {{ p.experiment_count }} experiment{{ p.experiment_count|pluralize }}</span>
+                    <span><i class="bi bi-clock"></i> {{ p.updated_at|date:"M j" }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty" style="margin-bottom:2rem;">
+            <i class="bi bi-folder-plus"></i>
+            <p>No projects yet.<br><a href="{% url 'project_create' %}" style="color:var(--primary-light);">Create your first project →</a></p>
+        </div>
+        {% endif %}
+
+        <!-- Recent experiment results -->
+        {% if recent_experiments %}
+        <div class="section-header">
+            <span class="section-title"><i class="bi bi-clock-history" style="color:var(--primary-light); margin-right:6px;"></i>Recent Results</span>
+        </div>
+        <div class="exp-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Experiment</th>
+                        <th>Project</th>
+                        <th>Best Model</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exp in recent_experiments %}
+                    <tr>
+                        <td>{{ exp.name }}</td>
+                        <td style="color:var(--muted);">{% if exp.project %}{{ exp.project.name }}{% else %}—{% endif %}</td>
+                        <td><span class="badge-model">{{ exp.best_model }}</span></td>
+                        <td style="font-weight:600; color:var(--success);">{{ exp.best_score|floatformat:4 }}</td>
+                        <td style="color:var(--muted);">{{ exp.updated_at|date:"M j, Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+    </main>
+{% endblock %}

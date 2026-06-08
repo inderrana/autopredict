@@ -1,0 +1,106 @@
+{% extends "ml_pipeline/base_app.html" %}
+{% load static %}
+
+{% block title %}Projects – Le prédicteur{% endblock %}
+{% block extra_css %}
+    <style>
+        :root {
+            --primary: #6366f1; --primary-dark: #4f46e5;
+            --bg-primary: #000000; --bg-secondary: #0d0d0d; --bg-tertiary: #1a1a1a;
+            --surface: #111111; --surface-elevated: #1a1a1a; --border: #222222;
+            --text-primary: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Navbar */
+        .top-navbar { background: rgba(17,17,17,0.97); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .navbar-container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 58px; }
+        .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text-primary); }
+        .brand-icon { width: 30px; height: 30px; background: var(--gradient-1); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white; }
+        .brand-text { font-weight: 700; font-size: 0.95rem; }
+        .nav-links { display: flex; gap: 0.1rem; }
+        .nav-link { padding: 0.4rem 0.85rem; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 0.875rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 5px; }
+        .nav-link:hover, .nav-link.active { background: rgba(99,102,241,0.15); color: var(--primary); }
+        .user-avatar { width: 28px; height: 28px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white; }
+        .user-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-logout { padding: 0.35rem 0.7rem; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 0.825rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); }
+        .btn-logout:hover { color: #ef4444; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+
+        /* Main content */
+        .main { max-width: 1200px; margin: 0 auto; padding: 2rem; flex: 1; width: 100%; }
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+        .page-title { font-size: 1.75rem; font-weight: 700; }
+        .page-title span { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Buttons */
+        .btn-primary-grad { background: var(--gradient-1); border: none; color: white; padding: 0.6rem 1.5rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+        .btn-primary-grad:hover { opacity: 0.9; transform: translateY(-1px); color: white; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* Project cards grid */
+        .projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+        .project-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; transition: all 0.2s; text-decoration: none; color: inherit; display: block; }
+        .project-card:hover { border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(99,102,241,0.2); }
+        .project-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+        .project-icon { width: 48px; height: 48px; background: var(--gradient-1); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: white; flex-shrink: 0; }
+        .project-name { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; color: var(--text-primary); }
+        .project-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1rem; }
+        .project-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-muted); }
+        .project-meta span { display: flex; align-items: center; gap: 4px; }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 5rem 2rem; }
+        .empty-icon { width: 80px; height: 80px; background: var(--surface); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2rem; color: var(--text-muted); }
+        .empty-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .empty-desc { color: var(--text-muted); margin-bottom: 2rem; }
+
+        /* Footer */
+        footer { background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 1.5rem 2rem; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+    </style>
+{% endblock %}
+{% block content %}
+
+    <main class="main">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">My <span>Projects</span></h1>
+                <p style="color: var(--text-muted); margin-top: 0.25rem;">Organize your experiments into projects</p>
+            </div>
+            <a href="{% url 'project_create' %}" class="btn-primary-grad">
+                <i class="bi bi-plus-lg"></i> New Project
+            </a>
+        </div>
+
+        {% if projects %}
+        <div class="projects-grid">
+            {% for project in projects %}
+            <a href="{% url 'project_detail' project.id %}" class="project-card">
+                <div class="project-card-header">
+                    <div class="project-icon"><i class="bi bi-folder2-open"></i></div>
+                    <span style="font-size:0.75rem; color:var(--text-muted);">{{ project.created_at|date:"M d, Y" }}</span>
+                </div>
+                <div class="project-name">{{ project.name }}</div>
+                <div class="project-desc">{{ project.description|default:"No description provided."|truncatechars:100 }}</div>
+                <div class="project-meta">
+                    <span><i class="bi bi-flask"></i> {{ project.experiment_count }} experiment{{ project.experiment_count|pluralize }}</span>
+                    <span><i class="bi bi-clock"></i> Updated {{ project.updated_at|timesince }} ago</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-folder-plus"></i></div>
+            <div class="empty-title">No projects yet</div>
+            <div class="empty-desc">Create your first project to start organizing your ML experiments.</div>
+            <a href="{% url 'project_create' %}" class="btn-primary-grad">
+                <i class="bi bi-plus-lg"></i> Create First Project
+            </a>
+        </div>
+        {% endif %}
+    </main>
+{% endblock %}

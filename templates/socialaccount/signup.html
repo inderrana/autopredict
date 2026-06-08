@@ -1,0 +1,141 @@
+{% load i18n %}
+{% load socialaccount %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Sign Up – Le prédicteur</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary:#6366f1; --bg:#000; --surface:#111; --border:#222; --text:#f1f5f9; --muted:#94a3b8; --gradient:linear-gradient(135deg,#667eea 0%,#764ba2 100%); }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+        .blob { position:fixed; border-radius:50%; filter:blur(120px); opacity:.18; pointer-events:none; z-index:0; }
+        .blob-1 { width:500px; height:500px; background:#6366f1; top:-200px; right:-100px; }
+        .blob-2 { width:400px; height:400px; background:#764ba2; bottom:-100px; left:-100px; }
+        .auth-wrapper { position:relative; z-index:1; width:100%; max-width:440px; padding:1.5rem; }
+        .brand { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:2rem; text-decoration:none; color:var(--text); }
+        .brand-icon { width:46px; height:46px; background:var(--gradient); border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.1rem; color:#fff; }
+        .brand-name { font-size:1.4rem; font-weight:700; }
+        .auth-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:2.5rem 2rem; box-shadow:0 25px 60px rgba(0,0,0,.5); }
+        .provider-badge { width:52px; height:52px; background:#1a1a2e; border:1px solid var(--border); border-radius:14px; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; }
+        .auth-card h1 { font-size:1.35rem; font-weight:700; margin-bottom:.35rem; text-align:center; }
+        .auth-card .subtitle { color:var(--muted); font-size:.88rem; text-align:center; margin-bottom:1.75rem; }
+        .form-group { margin-bottom:1.1rem; }
+        .form-group label { display:block; font-size:.82rem; font-weight:500; color:var(--muted); margin-bottom:.4rem; }
+        .form-group input { width:100%; background:#1a1a1a; border:1px solid var(--border); color:var(--text); border-radius:10px; padding:.75rem 1rem; font-size:.93rem; font-family:inherit; outline:none; transition:border-color .2s,box-shadow .2s; }
+        .form-group input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+        .form-group input::placeholder { color:#4a5568; }
+        .form-group .helptext { font-size:.78rem; color:#6b7280; margin-top:.3rem; }
+        .errorlist { list-style:none; padding:0; margin:.25rem 0 0; }
+        .errorlist li { font-size:.8rem; color:#ef4444; }
+        .btn-auth { width:100%; background:var(--gradient); border:none; color:#fff; padding:.82rem; border-radius:12px; font-size:.95rem; font-weight:600; cursor:pointer; transition:opacity .2s; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:1.5rem; }
+        .btn-auth:hover { opacity:.9; }
+        .divider { text-align:center; margin-top:1.25rem; font-size:.85rem; color:var(--muted); }
+        .divider a { color:var(--primary); text-decoration:none; font-weight:500; }
+        .divider a:hover { text-decoration:underline; }
+        .trust { display:flex; align-items:center; justify-content:center; gap:6px; font-size:.78rem; color:#4a5568; margin-top:1.5rem; }
+        /* Hide default Django form labels that are already in label tags */
+        .django-form p { margin:0; }
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="auth-wrapper">
+        <a href="/" class="brand">
+            <div class="brand-icon">LP</div>
+            <span class="brand-name">Le prédicteur</span>
+        </a>
+        <div class="auth-card">
+            <!-- Provider icon badge -->
+            <div class="provider-badge" title="{{ account.get_provider.name }}">
+                {% with provider_id=account.get_provider.id %}
+                    {% if provider_id == "github" %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="white">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.38.6.11.82-.26.82-.58 0-.28-.01-1.02-.02-2-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02.005 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/>
+                        </svg>
+                    {% elif provider_id == "google" %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48">
+                            <path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 33.4 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9L37.5 9C34.1 5.9 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 19.7-8 19.7-20 0-1.3-.2-2.7-.1-4z"/>
+                            <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.6 15.5 19 12 24 12c3 0 5.7 1.1 7.8 2.9L37.5 9C34.1 5.9 29.3 4 24 4c-7.7 0-14.3 4.4-17.7 10.7z"/>
+                            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-1.8 13.5-4.7l-6.2-5.2C29.4 35.6 26.8 36 24 36c-5.2 0-9.7-3.5-11.3-8.3l-6.5 5C9.8 39.6 16.4 44 24 44z"/>
+                            <path fill="#1976D2" d="M43.6 20H24v8h11.3c-.9 2.4-2.5 4.5-4.5 5.9l6.2 5.2C40.9 35.4 44 30.1 44 24c0-1.3-.2-2.7-.4-4z"/>
+                        </svg>
+                    {% elif provider_id == "microsoft" %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 21 21">
+                            <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                            <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                            <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                            <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                        </svg>
+                    {% else %}
+                        <i class="bi bi-person-circle" style="font-size:1.5rem;color:var(--muted)"></i>
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <h1>Complete Your Account</h1>
+            <p class="subtitle">Almost there! Provide the details below to finish setting up your <strong>{{ account.get_provider.name }}</strong> login on {{ site.name }}.</p>
+
+            <form method="post" action="{% url 'socialaccount_signup' %}">
+                {% csrf_token %}
+                {{ redirect_field }}
+
+                {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <div class="helptext">{{ field.help_text }}</div>
+                    {% endif %}
+                    {% if field.errors %}
+                        <ul class="errorlist">
+                            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% if form.non_field_errors %}
+                <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#ef4444;">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn-auth">
+                    <i class="bi bi-check2-circle"></i> Create Account
+                </button>
+            </form>
+
+            <div class="divider">
+                Already have an account? <a href="{% url 'account_login' %}">Sign in</a>
+            </div>
+
+            <div class="trust">
+                <i class="bi bi-shield-lock" style="font-size:.9rem;"></i>
+                <span>We never post without permission or store your password</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Style Django-rendered form inputs to match our dark theme
+        document.querySelectorAll('.form-group input, .form-group select, .form-group textarea').forEach(function(el) {
+            el.style.cssText = 'width:100%;background:#1a1a1a;border:1px solid #222;color:#f1f5f9;border-radius:10px;padding:.75rem 1rem;font-size:.93rem;font-family:Inter,sans-serif;outline:none;transition:border-color .2s,box-shadow .2s;';
+            el.addEventListener('focus', function() {
+                this.style.borderColor = '#6366f1';
+                this.style.boxShadow = '0 0 0 3px rgba(99,102,241,.15)';
+            });
+            el.addEventListener('blur', function() {
+                this.style.borderColor = '#222';
+                this.style.boxShadow = 'none';
+            });
+        });
+    </script>
+</body>
+</html>

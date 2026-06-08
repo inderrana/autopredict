@@ -1,0 +1,261 @@
+{% extends "ml_pipeline/base_app.html" %}
+{% load static %}
+
+{% block title %}Predict – Le prédicteur{% endblock %}
+{% block extra_css %}
+    <style>
+        :root {
+            --primary: #6366f1; --primary-dark: #4f46e5; --accent: #6366f1;
+            --bg-primary: #000000; --bg-secondary: #0d0d0d; --bg-tertiary: #1a1a1a;
+            --surface: #111111; --border: #222222;
+            --text-primary: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success: #10b981; --danger: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; }
+        .top-navbar { background: rgba(17,17,17,0.97); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .navbar-container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 58px; }
+        .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text-primary); }
+        .brand-icon { width: 30px; height: 30px; background: var(--gradient-1); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white; }
+        .brand-text { font-weight: 700; font-size: 0.95rem; }
+        .nav-links { display: flex; gap: 0.1rem; }
+        .nav-link { padding: 0.4rem 0.85rem; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 0.875rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 5px; }
+        .nav-link:hover, .nav-link.active { background: rgba(99,102,241,0.15); color: var(--primary); }
+        .user-avatar { width: 28px; height: 28px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white; }
+        .user-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-logout { padding: 0.35rem 0.7rem; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 0.825rem; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); }
+        .btn-logout:hover { color: #ef4444; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+
+        .main { max-width: 900px; margin: 0 auto; padding: 2rem; flex: 1; width: 100%; }
+        .page-title { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.25rem; }
+        .page-title span { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; }
+        .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+
+        /* Tab buttons */
+        .tab-row { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .tab-btn { flex: 1; padding: 0.65rem 1rem; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; }
+        .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* Form */
+        .form-label { font-size: 0.875rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 0.5rem; display: block; }
+        .form-control-dark { width: 100%; background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-primary); padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.9rem; transition: border-color 0.2s; }
+        .form-control-dark:focus { outline: none; border-color: var(--accent); }
+        .form-group { margin-bottom: 1.25rem; }
+        .btn-grad { background: var(--gradient-1); border: none; color: white; padding: 0.75rem 2rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: opacity 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-grad:hover { opacity: 0.9; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 0.75rem 2rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Results */
+        .result-banner { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .result-banner b { color: var(--success); }
+        .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; color: #fca5a5; }
+
+        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+        .table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .table-wrap th { background: var(--bg-tertiary); padding: 0.75rem 1rem; text-align: left; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .table-wrap td { padding: 0.65rem 1rem; border-top: 1px solid var(--border); color: var(--text-secondary); }
+
+        /* Saved model cards */
+        .model-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+        .model-card { background: var(--bg-tertiary); border: 2px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; cursor: pointer; transition: border-color 0.2s, background 0.2s; position: relative; }
+        .model-card:hover { border-color: #4f46e5; }
+        .model-card.selected { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+        .model-card .mc-name { font-weight: 600; font-size: 0.92rem; margin-bottom: 0.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .model-card .mc-algo { font-size: 0.8rem; color: var(--accent); font-weight: 500; margin-bottom: 0.4rem; }
+        .model-card .mc-meta { font-size: 0.78rem; color: var(--text-muted); }
+        .model-card .mc-del { position: absolute; top: 0.6rem; right: 0.7rem; background: none; border: none; color: #555; cursor: pointer; font-size: 0.95rem; padding: 2px 4px; border-radius: 4px; transition: color 0.15s; }
+        .model-card .mc-del:hover { color: var(--danger); }
+        .model-card input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+
+        footer { background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 1.5rem 2rem; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+    </style>
+{% endblock %}
+{% block content %}
+
+    <main class="main">
+        <div style="margin-bottom:1.5rem;">
+            <div class="page-title">Run <span>Predictions</span></div>
+            <p style="color:var(--text-muted); margin-top:0.25rem;">Use a trained model to predict on new data</p>
+        </div>
+
+        {% if error %}
+        <div class="alert-error"><i class="bi bi-exclamation-triangle"></i> {{ error }}</div>
+        {% endif %}
+
+        {% if predictions_html %}
+        <div class="result-banner">
+            <span><i class="bi bi-check-circle" style="color:var(--success);"></i> Predicted <b>{{ pred_count }} rows</b> using <b>{{ pred_model_name }}</b></span>
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="download_only" value="1">
+            </form>
+            <a href="data:text/csv;base64,{{ download_csv }}" download="predictions.csv" class="btn-outline" style="padding:0.4rem 1rem; font-size:0.85rem;">
+                <i class="bi bi-download"></i> Download CSV
+            </a>
+        </div>
+        <div class="card" style="padding:0;">
+            <div style="padding:1rem 1.5rem; border-bottom:1px solid var(--border); font-weight:600; font-size:0.9rem;"><i class="bi bi-table"></i> Prediction Preview (first 25 rows)</div>
+            <div class="table-wrap" style="border:none; border-radius:0; max-height:400px; overflow-y:auto;">
+                {{ predictions_html|safe }}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Source selection tabs -->
+        <div class="tab-row">
+            <button class="tab-btn active" id="tabSavedBtn" onclick="switchTab('saved')">
+                <i class="bi bi-bookmark-star"></i> Saved Models
+            </button>
+            <button class="tab-btn" id="tabProjectBtn" onclick="switchTab('project')">
+                <i class="bi bi-folder2-open"></i> From Experiment
+            </button>
+            <button class="tab-btn" id="tabUploadBtn" onclick="switchTab('upload')">
+                <i class="bi bi-upload"></i> Upload .pkl
+            </button>
+        </div>
+
+        <!-- Tab: Saved Models -->
+        <div id="tabSaved">
+            {% if user_saved_models %}
+            <form method="post" enctype="multipart/form-data" id="savedModelForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="saved_model">
+                <input type="hidden" name="saved_model_id" id="savedModelId" value="">
+
+                <div class="card" style="padding:1.25rem 1.5rem;">
+                    <div class="card-title"><i class="bi bi-bookmark-star-fill" style="color:var(--accent);"></i> Select a Saved Model</div>
+                    <div class="model-cards" id="modelCardsGrid">
+                        {% for sm in user_saved_models %}
+                        <div class="model-card" id="mc-{{ sm.id }}" onclick="selectSavedModel({{ sm.id }}, this)">
+                            <input type="radio" name="_smr" value="{{ sm.id }}">
+                            <div class="mc-name" title="{{ sm.name }}">{{ sm.name }}</div>
+                            <div class="mc-algo"><i class="bi bi-cpu"></i> {{ sm.algorithm|default:"–" }}</div>
+                            <div class="mc-meta">
+                                {% if sm.project %}<span><i class="bi bi-folder2"></i> {{ sm.project.name }}</span> &middot; {% endif %}
+                                {% if sm.score %}<span>Score: {{ sm.score|floatformat:4 }}</span> &middot; {% endif %}
+                                <span>{{ sm.created_at|date:"M j, Y" }}</span>
+                            </div>
+                            {% if sm.description %}
+                            <div class="mc-meta" style="margin-top:0.3rem; font-style:italic;">{{ sm.description }}</div>
+                            {% endif %}
+                            <form method="post" action="{% url 'delete_saved_model' sm.id %}" style="display:inline;" onsubmit="return confirm('Delete \'{{ sm.name }}\'?')">
+                                {% csrf_token %}
+                                <button type="submit" class="mc-del" title="Delete model" onclick="event.stopPropagation()"><i class="bi bi-trash3"></i></button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-group" style="margin-top:0.5rem;">
+                        <label class="form-label">New Data CSV</label>
+                        <input type="file" name="predict_csv" accept=".csv" class="form-control-dark" required>
+                        <small style="color:var(--text-muted); font-size:0.8rem; margin-top:0.4rem; display:block;">Upload the dataset you want predictions for (must have the same feature columns as training data).</small>
+                    </div>
+                    <button type="submit" class="btn-grad" id="savedSubmitBtn" disabled>
+                        <i class="bi bi-lightning-fill"></i> Run Predictions
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="card" style="text-align:center; padding:3rem;">
+                <i class="bi bi-bookmark-plus" style="font-size:3rem; color:var(--text-muted); display:block; margin-bottom:1rem;"></i>
+                <p style="color:var(--text-muted);">No saved models yet.</p>
+                <p style="color:var(--text-muted); font-size:0.875rem; margin-top:0.5rem;">Train a model in the pipeline, then click <strong>Save Model to Project</strong> in step 7.</p>
+                <a href="{% url 'home' %}" class="btn-grad" style="margin-top:1.25rem; text-decoration:none; display:inline-flex;">
+                    <i class="bi bi-play-circle"></i> Start Pipeline
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Tab: Project Model (experiment) -->
+        <div id="tabProject" style="display:none;">
+            {% if user_experiments %}
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="project_model">
+
+                <div class="card">
+                    <div class="card-title"><i class="bi bi-cpu" style="color:var(--accent);"></i> Select Experiment</div>
+                    <div class="form-group">
+                        <label class="form-label">Experiment</label>
+                        <select name="experiment_id" class="form-control-dark" required>
+                            <option value="">-- Choose an experiment --</option>
+                            {% for exp in user_experiments %}
+                            <option value="{{ exp.id }}">{{ exp.project.name }} › {{ exp.name }} — {{ exp.best_model }} ({{ exp.best_score|floatformat:4 }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Data CSV</label>
+                        <input type="file" name="predict_csv" accept=".csv" class="form-control-dark" required>
+                        <small style="color:var(--text-muted); font-size:0.8rem; margin-top:0.4rem; display:block;">Same feature columns as training data.</small>
+                    </div>
+                    <button type="submit" class="btn-grad">
+                        <i class="bi bi-lightning-fill"></i> Run Predictions
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="card" style="text-align:center; padding:3rem;">
+                <i class="bi bi-folder2" style="font-size:3rem; color:var(--text-muted); display:block; margin-bottom:1rem;"></i>
+                <p style="color:var(--text-muted);">No trained experiments found. Complete an experiment in a project first.</p>
+                <a href="{% url 'project_list' %}" class="btn-grad" style="margin-top:1rem; text-decoration:none; display:inline-flex;">
+                    <i class="bi bi-folder"></i> Go to Projects
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Tab: Upload Model -->
+        <div id="tabUpload" style="display:none;">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upload_model">
+
+                <div class="card">
+                    <div class="card-title"><i class="bi bi-file-earmark-binary" style="color:var(--accent);"></i> Upload Pickle Model</div>
+                    <div class="form-group">
+                        <label class="form-label">Model File (.pkl)</label>
+                        <input type="file" name="model_pkl" accept=".pkl" class="form-control-dark" required>
+                        <small style="color:var(--text-muted); font-size:0.8rem; margin-top:0.4rem; display:block;">Any scikit-learn compatible pickle model.</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Data CSV</label>
+                        <input type="file" name="predict_csv" accept=".csv" class="form-control-dark" required>
+                    </div>
+                    <button type="submit" class="btn-grad">
+                        <i class="bi bi-lightning-fill"></i> Run Predictions
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </main>
+{% endblock %}
+{% block extra_js %}
+    <script>
+        function switchTab(tab) {
+            document.getElementById('tabSaved').style.display  = tab === 'saved'   ? '' : 'none';
+            document.getElementById('tabProject').style.display = tab === 'project' ? '' : 'none';
+            document.getElementById('tabUpload').style.display  = tab === 'upload'  ? '' : 'none';
+            document.getElementById('tabSavedBtn').classList.toggle('active',   tab === 'saved');
+            document.getElementById('tabProjectBtn').classList.toggle('active', tab === 'project');
+            document.getElementById('tabUploadBtn').classList.toggle('active',  tab === 'upload');
+        }
+
+        function selectSavedModel(id, card) {
+            // Deselect all
+            document.querySelectorAll('.model-card').forEach(function(c) { c.classList.remove('selected'); });
+            // Select clicked
+            card.classList.add('selected');
+            document.getElementById('savedModelId').value = id;
+            var btn = document.getElementById('savedSubmitBtn');
+            if (btn) btn.disabled = false;
+        }
+    </script>
+{% endblock %}
